@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Timeline.Views.TasksWindow"
+        Title="Tâches · Timeline 2027"
+        Icon="/Assets/timeline.ico"
+        Width="860" Height="640" MinWidth="600" MinHeight="400"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F7FA">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Classes="h1" Text="Tâches" />
+          <TextBlock Classes="muted" Text="{Binding Counter}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <CheckBox Content="Afficher les tâches terminées" IsChecked="{Binding ShowDone}" />
+          <Button Classes="ghost" Content="Effacer les terminées" Command="{Binding ClearDoneCommand}" />
+          <Button Classes="ghost" Content="Partager dans Teams" Click="Teams_Click" Foreground="#4B4FB7" />
+        </StackPanel>
+      </Grid>
+      <Border Classes="card" Padding="10">
+        <Grid ColumnDefinitions="*,180,Auto">
+          <TextBox Text="{Binding NewTitle}" Watermark="Nouvelle tâche… (Entrée pour ajouter)" KeyDown="New_KeyDown" />
+          <TextBox Grid.Column="1" Text="{Binding NewDue}" Watermark="Échéance (ex. : vendredi)" Margin="8,0" KeyDown="New_KeyDown" />
+          <Button Grid.Column="2" Classes="primary" Content="Ajouter" Command="{Binding AddCommand}" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Shown}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="card" Padding="12,8" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="Auto,*,140,120,Auto">
+                <CheckBox IsChecked="{Binding Done, Mode=TwoWay}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,12,0">
+                  <TextBox Text="{Binding Title, Mode=TwoWay}" BorderThickness="0" Background="Transparent" Opacity="{Binding TitleOpacity}" />
+                  <TextBlock IsVisible="{Binding FromMail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding FromMail, StringFormat='Depuis le mail : {0}'}" FontSize="12" Foreground="#5A6B80" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBox Grid.Column="2" Text="{Binding Due, Mode=TwoWay}" Watermark="Échéance" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding $parent[Window].DataContext.Priorities}" SelectedItem="{Binding Priority, Mode=TwoWay}" Margin="8,0" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Content="Supprimer" Classes="ghost" Foreground="#C62828" VerticalAlignment="Center"
+                        Command="{Binding $parent[Window].DataContext.DeleteCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

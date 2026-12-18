@@ -1,0 +1,88 @@
+name: Fabriquer les installateurs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["README.md", "LISEZ-MOI.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (setup.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content src/Timeline/Timeline.csproj)).Project.PropertyGroup.Version
+          $e = (Select-String -Path src/Timeline/AppInfo.cs -Pattern 'Edition = "(\d+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "edition=$e" >> $env:GITHUB_OUTPUT
+      - name: Compilation et application autonome
+        run: dotnet publish src/Timeline/Timeline.csproj -c Release -r win-x64 --self-contained true -o publish/win
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Installateur
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          & $iscc.FullName "/DAppVersion=${{ steps.v.outputs.version }}" "/DAppEdition=${{ steps.v.outputs.edition }}" packaging\windows\Timeline.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: installers/*.exe
+
+  mac:
+    name: Mac, puce Apple et Intel (DMG)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Application + DMG
+        run: bash packaging/mac/build_dmg.sh
+      - name: Vérification des deux versions
+        run: |
+          file "dist/"*.app/Contents/MacOS/arm64/Timeline
+          file "dist/"*.app/Contents/MacOS/x64/Timeline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: installers/*.dmg
+
+  release:
+    name: Publication
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Version
+        id: v
+        run: |
+          echo "version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Timeline/Timeline.csproj | head -1)" >> "$GITHUB_OUTPUT"
+          echo "edition=$(sed -n 's:.*const string Edition = "\(.*\)";.*:\1:p' src/Timeline/AppInfo.cs | head -1)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}-{1}', steps.v.outputs.version, github.run_number) }}
+          name: Timeline ${{ steps.v.outputs.edition }} v${{ steps.v.outputs.version }} (fabrication ${{ github.run_number }})
+          body: |
+            Timeline ${{ steps.v.outputs.edition }} — par Fabrice M.
+
+            • Windows : Timeline-…-Setup-…-Windows.exe
+            • Mac (tous les Mac, puce Apple et Intel) : Timeline-…-Mac-tous-les-Mac.dmg
+          files: out/*

@@ -1,0 +1,99 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Timeline.Views.AccountWindow"
+        Title="Ajouter un compte · Timeline 2027"
+        Icon="/Assets/timeline.ico"
+        Width="720" Height="760" MinWidth="560" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F7FA">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#DCE3EC" BorderThickness="0,1,0,0" Padding="16,10">
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Classes="ghost" Content="Annuler" Click="Cancel_Click" />
+        <Button x:Name="TestButton" Classes="ghost" Content="Tester la connexion" Click="Test_Click" />
+        <Button x:Name="SaveButton" Classes="primary" Content="Enregistrer le compte" IsEnabled="False" Click="Save_Click" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer>
+      <StackPanel Margin="22,18" Spacing="14">
+        <TextBlock Classes="h1" Text="Ajouter un compte de messagerie" />
+        <TextBlock Classes="muted" Text="Tapez votre adresse : Timeline trouve les serveurs tout seul. Vous pouvez tout modifier à la main." />
+
+        <Border Classes="card">
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto">
+            <TextBlock Text="Adresse e-mail" VerticalAlignment="Center" />
+            <TextBox x:Name="EmailBox" Grid.Column="1" Watermark="vous@exemple.fr" Margin="0,0,0,8" LostFocus="Email_LostFocus" />
+            <TextBlock Grid.Row="1" Text="Mot de passe" VerticalAlignment="Center" />
+            <TextBox x:Name="PasswordBox" Grid.Row="1" Grid.Column="1" PasswordChar="•" RevealPassword="False" Margin="0,0,0,8" />
+            <TextBlock Grid.Row="2" Text="Nom affiché" VerticalAlignment="Center" />
+            <TextBox x:Name="NameBox" Grid.Row="2" Grid.Column="1" Watermark="Ex. : Fabrice M. — Pro" Margin="0,0,0,8" />
+            <TextBlock Grid.Row="3" Text="Identifiant" VerticalAlignment="Center" />
+            <TextBox x:Name="UserBox" Grid.Row="3" Grid.Column="1" Watermark="Souvent votre adresse e-mail" />
+          </Grid>
+        </Border>
+
+        <Border x:Name="NoteBorder" IsVisible="False" Background="#FFF6D6" BorderBrush="#F0D58A" BorderThickness="1" CornerRadius="10" Padding="12">
+          <TextBlock x:Name="NoteText" TextWrapping="Wrap" FontSize="13" Foreground="#5C3D06" />
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="h2" Text="Réception" />
+              <TextBlock x:Name="SourceText" Grid.Column="1" Classes="muted" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <RadioButton x:Name="ImapRadio" GroupName="kind" Content="IMAP (recommandé : synchronisé sur tous vos appareils)" IsChecked="True" IsCheckedChanged="Kind_Changed" />
+              <RadioButton x:Name="PopRadio" GroupName="kind" Content="POP3" IsCheckedChanged="Kind_Changed" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,90,170">
+              <TextBox x:Name="InHost" Watermark="imap.exemple.fr" />
+              <NumericUpDown x:Name="InPort" Grid.Column="1" Margin="8,0" Minimum="1" Maximum="65535" Value="993" FormatString="0" ShowButtonSpinner="False" />
+              <ComboBox x:Name="InSec" Grid.Column="2" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="Sec_Changed">
+                <ComboBoxItem Content="SSL/TLS" />
+                <ComboBoxItem Content="STARTTLS" />
+                <ComboBoxItem Content="Aucune (non chiffré)" />
+              </ComboBox>
+            </Grid>
+            <CheckBox x:Name="LeaveCopy" Content="POP : laisser une copie des messages sur le serveur" IsChecked="True" IsVisible="False" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Envoi (SMTP)" />
+            <Grid ColumnDefinitions="*,90,170">
+              <TextBox x:Name="OutHost" Watermark="smtp.exemple.fr" />
+              <NumericUpDown x:Name="OutPort" Grid.Column="1" Margin="8,0" Minimum="1" Maximum="65535" Value="465" FormatString="0" ShowButtonSpinner="False" />
+              <ComboBox x:Name="OutSec" Grid.Column="2" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="Sec_Changed">
+                <ComboBoxItem Content="SSL/TLS" />
+                <ComboBoxItem Content="STARTTLS" />
+                <ComboBoxItem Content="Aucune (non chiffré)" />
+              </ComboBox>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="DangerBorder" IsVisible="False" Background="#FDECEC" BorderBrush="#C62828" BorderThickness="2" CornerRadius="10" Padding="12">
+          <TextBlock TextWrapping="Wrap" Foreground="#8E1418" FontWeight="SemiBold"
+                     Text="Connexion non chiffrée : votre mot de passe et vos mails circuleraient en clair sur Internet. Choisissez SSL/TLS ou STARTTLS, sauf sur un réseau d'entreprise fermé." />
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Text="Sécurité" />
+            <TextBlock x:Name="SecretText" Classes="muted" />
+            <TextBlock Classes="muted" Text="Le certificat de chaque serveur est vérifié : en cas de certificat douteux, la connexion est refusée." />
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ResultBorder" Classes="card" IsVisible="False">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h2" Text="Test de connexion" />
+            <TextBlock x:Name="ResultText" TextWrapping="Wrap" LineHeight="22" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

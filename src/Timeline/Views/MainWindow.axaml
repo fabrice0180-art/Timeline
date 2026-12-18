@@ -1,0 +1,364 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Timeline.Views.MainWindow"
+        Title="{Binding Title}"
+        Icon="/Assets/timeline.ico"
+        Width="1440" Height="900" MinWidth="980" MinHeight="620"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        Background="#F5F7FA">
+
+  <DockPanel>
+
+    <!-- En-tête vert -->
+    <Border DockPanel.Dock="Top" Background="#0E7C86" Padding="18,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="30" Height="30" CornerRadius="8" Background="White">
+            <Path Data="M5,17 L11,9 L15,13 L18,10 L23,17" Stroke="#0E7C86" StrokeThickness="2.2" Stretch="Uniform" Margin="6" StrokeJoin="Round" />
+          </Border>
+          <TextBlock Text="{Binding ProductName}" Foreground="White" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBox Grid.Column="1" Text="{Binding Search}" Watermark="Rechercher dans tous les mails : expéditeur, objet, contenu…"
+                 MaxWidth="640" Margin="24,0" VerticalAlignment="Center" CornerRadius="8" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Content="Nouveau courrier" Click="Compose_Click" Background="White" Foreground="#0E7C86" FontWeight="Bold" CornerRadius="8" Padding="14,8" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Ruban -->
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DCE3EC" BorderThickness="0,0,0,1">
+      <TabControl Classes="ribbon" SelectedIndex="1" Margin="8,0,8,4">
+
+        <TabItem Header="Fichier">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Click="AddAccount_Click"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M12,4 V20 M4,12 H20" /><TextBlock Text="Ajouter&#10;un compte" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Accounts_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M3,5 H21 V19 H3 Z M3,6 L12,13 L21,6" /><TextBlock Text="Comptes" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Comptes" />
+            </StackPanel></Border>
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Click="Oof_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 A8,8 0 1 1 20,12 A8,8 0 1 1 4,12 M12,7 V12 L15,14" /><TextBlock Text="Réponses&#10;automatiques" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Signature_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,18 C8,10 10,10 12,16 C14,20 16,12 20,8 M4,21 H20" /><TextBlock Text="Signature" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Réglages" />
+            </StackPanel></Border>
+            <Border Classes="group"><StackPanel>
+              <Button Classes="rib" Click="About_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 A8,8 0 1 1 20,12 A8,8 0 1 1 4,12 M12,11 V16 M12,8 V8.5" /><TextBlock Text="Notes de&#10;version" TextAlignment="Center" /></StackPanel></Button>
+              <TextBlock Classes="grouplabel" Text="Informations" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Accueil">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <Button Classes="rib" Click="Compose_Click"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M3,5 H21 V19 H3 Z M3,6 L12,13 L21,6" /><TextBlock Text="Nouveau&#10;courrier" TextAlignment="Center" /></StackPanel></Button>
+              <TextBlock Classes="grouplabel" Text="Nouveau" />
+            </StackPanel></Border>
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding DeleteSelectedCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M5,7 H19 M9,7 V4 H15 V7 M7,7 L8,20 H16 L17,7" /><TextBlock Text="Supprimer" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Command="{Binding FileSelectedCommand}"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M3,7 H9 L11,9 H21 V19 H3 Z" /><TextBlock Text="Classer" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Supprimer et classer" />
+            </StackPanel></Border>
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Click="Reply_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M10,7 L4,12 L10,17 M4,12 H14 C18,12 20,14 20,18" /><TextBlock Text="Répondre" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="ReplyAll_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M13,7 L7,12 L13,17 M9,7 L3,12 L9,17 M7,12 H15 C19,12 21,14 21,18" /><TextBlock Text="Répondre&#10;à tous" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Forward_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M14,7 L20,12 L14,17 M20,12 H10 C6,12 4,14 4,18" /><TextBlock Text="Transférer" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="TeamsChat_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M3,5 H15 V17 H3 Z M7,9 H11 M9,9 V14 M17,8 H21 V15 H17" Stroke="#5B5FC7" /><TextBlock Text="Discuter&#10;sur Teams" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Répondre" />
+            </StackPanel></Border>
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding ToggleFlagCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M6,21 V4 H18 L16,8 L18,12 H6" /><TextBlock Text="Suivi" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="TaskFromMail_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 L9,17 L20,6" /><TextBlock Text="Créer&#10;une tâche" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Indicateurs" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Envoyer/Recevoir">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding SendReceiveCommand}"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M20,12 A8,8 0 0 1 6,17 M4,12 A8,8 0 0 1 18,7 M18,3 V7 H14 M6,21 V17 H10" /><TextBlock Text="Tout&#10;synchroniser" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Command="{Binding ToggleDndCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 A8,8 0 1 1 20,12 A8,8 0 1 1 4,12 M8,12 H16" /><TextBlock Text="Ne pas&#10;déranger" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Envoyer et recevoir" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Dossier">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding ToggleAutoFileCommand}"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M3,7 H9 L11,9 H21 V19 H3 Z M8,14 L11,17 L16,12" /><TextBlock Text="{Binding AutoFileLabel}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="110" /></StackPanel></Button>
+                <Button Classes="rib" Command="{Binding FileSelectedCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M3,7 H9 L11,9 H21 V19 H3 Z" /><TextBlock Text="Classer&#10;ce message" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Classement" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Affichage">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding ShowMailCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M3,5 H21 V19 H3 Z M3,6 L12,13 L21,6" /><TextBlock Text="Courrier" /></StackPanel></Button>
+                <Button Classes="rib" Command="{Binding ShowCalendarCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3 V7 M16,3 V7" /><TextBlock Text="Calendrier" /></StackPanel></Button>
+                <Button Classes="rib" Click="Contacts_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M8,8 A4,4 0 1 1 16,8 A4,4 0 1 1 8,8 M4,21 C4,16 8,14 12,14 C16,14 20,16 20,21" /><TextBlock Text="Contacts" /></StackPanel></Button>
+                <Button Classes="rib" Click="Tasks_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,6 L6,8 L9,4 M12,6 H20 M4,13 L6,15 L9,11 M12,13 H20 M12,20 H20" /><TextBlock Text="Tâches" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Modules" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Assistant IA">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <Button Classes="rib" Click="Queue_Click"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M12,3 L14,10 L21,12 L14,14 L12,21 L10,14 L3,12 L10,10 Z" /><TextBlock Text="Messages&#10;à valider" TextAlignment="Center" /></StackPanel></Button>
+              <TextBlock Classes="grouplabel" Text="Validation" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Aide">
+          <StackPanel Orientation="Horizontal">
+            <Border Classes="group"><StackPanel>
+              <Button Classes="rib" Click="About_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 A8,8 0 1 1 20,12 A8,8 0 1 1 4,12 M12,11 V16 M12,8 V8.5" /><TextBlock Text="À propos" /></StackPanel></Button>
+              <TextBlock Classes="grouplabel" Text="Aide" />
+            </StackPanel></Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </Border>
+
+    <!-- Barre d'état -->
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#DCE3EC" BorderThickness="0,1,0,0" Padding="14,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Status}" FontSize="12" Foreground="#2B3A4E" TextTrimming="CharacterEllipsis" />
+        <Button Grid.Column="1" Content="{Binding VersionLabel}" Click="About_Click" Background="Transparent" FontSize="12" Foreground="#5A6B80" Padding="6,0" />
+      </Grid>
+    </Border>
+
+    <!-- Barre d'applications -->
+    <Border DockPanel.Dock="Left" Background="#E6EBF1" BorderBrush="#DCE3EC" BorderThickness="0,0,1,0" Padding="6,10">
+      <StackPanel Spacing="6">
+        <Button Classes="rail" Command="{Binding ShowMailCommand}" ToolTip.Tip="Courrier"><StackPanel Spacing="2"><Path Classes="ico accent" Data="M3,5 H21 V19 H3 Z M3,6 L12,13 L21,6" /><TextBlock Text="Courrier" HorizontalAlignment="Center" /></StackPanel></Button>
+        <Button Classes="rail" Command="{Binding ShowCalendarCommand}" ToolTip.Tip="Calendrier"><StackPanel Spacing="2"><Path Classes="ico" Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3 V7 M16,3 V7" /><TextBlock Text="Agenda" HorizontalAlignment="Center" /></StackPanel></Button>
+        <Button Classes="rail" Click="Contacts_Click" ToolTip.Tip="Contacts (s'ouvre dans sa fenêtre)"><StackPanel Spacing="2"><Path Classes="ico" Data="M8,8 A4,4 0 1 1 16,8 A4,4 0 1 1 8,8 M4,21 C4,16 8,14 12,14 C16,14 20,16 20,21" /><TextBlock Text="Contacts" HorizontalAlignment="Center" /></StackPanel></Button>
+        <Button Classes="rail" Click="Tasks_Click" ToolTip.Tip="Tâches (s'ouvre dans sa fenêtre)"><StackPanel Spacing="2"><Path Classes="ico" Data="M4,6 L6,8 L9,4 M12,6 H20 M4,13 L6,15 L9,11 M12,13 H20 M12,20 H20" /><TextBlock Text="Tâches" HorizontalAlignment="Center" /></StackPanel></Button>
+        <Button Classes="rail" Click="TeamsOpen_Click" ToolTip.Tip="Ouvrir Microsoft Teams"><StackPanel Spacing="2"><Path Classes="ico" Stroke="#5B5FC7" Data="M3,5 H15 V17 H3 Z M7,9 H11 M9,9 V14 M17,8 H21 V15 H17" /><TextBlock Text="Teams" HorizontalAlignment="Center" /></StackPanel></Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Zone centrale -->
+    <Panel>
+
+      <!-- COURRIER -->
+      <Grid ColumnDefinitions="230,370,*" IsVisible="{Binding IsMail}">
+
+        <!-- Dossiers -->
+        <Border Background="#F0F3F7" BorderBrush="#DCE3EC" BorderThickness="0,0,1,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="10,12,10,0" Spacing="8">
+              <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Nouveau courrier" Click="Compose_Click" />
+              <Border IsVisible="{Binding NoAccount}" Background="#E3F2F3" CornerRadius="8" Padding="10">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Mode démonstration" FontWeight="Bold" FontSize="12" />
+                  <TextBlock Classes="muted" Text="Ajoutez votre compte pour recevoir vos vrais mails." />
+                  <Button Classes="ghost" Content="Ajouter un compte" Click="AddAccount_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <Button DockPanel.Dock="Bottom" Margin="10" Classes="ghost" HorizontalAlignment="Stretch" Command="{Binding ToggleAutoFileCommand}" Content="{Binding AutoFileLabel}" FontSize="12" />
+            <ListBox ItemsSource="{Binding Nav}" SelectedItem="{Binding SelectedNav}" Background="Transparent" Margin="4,8,4,0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Margin="{Binding Indent}">
+                    <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" IsVisible="{Binding HasCount}" Background="#0E7C86" CornerRadius="9" Padding="7,1" Margin="6,0,0,0">
+                      <TextBlock Text="{Binding Count}" Foreground="White" FontSize="11" FontWeight="Bold" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <!-- Liste des messages -->
+        <Border Grid.Column="1" Background="White" BorderBrush="#E3E8EF" BorderThickness="0,0,1,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="16,14,16,8" Spacing="2">
+              <TextBlock Classes="h2" Text="{Binding ListTitle}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" Text="Une fois lu, chaque mail part dans son dossier d'archivage" />
+            </StackPanel>
+            <Border DockPanel.Dock="Top" IsVisible="{Binding OofOn}" Background="#FFF6D6" BorderBrush="#F0D58A" BorderThickness="1" CornerRadius="8" Margin="12,0,12,8" Padding="10,6">
+              <TextBlock Text="{Binding OofBanner}" FontSize="12" TextWrapping="Wrap" Foreground="#5C3D06" />
+            </Border>
+            <ListBox ItemsSource="{Binding Mails}" SelectedItem="{Binding SelectedMail}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="3" Margin="0,4">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding From}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="12" Foreground="#5A6B80" Margin="8,0,0,0" />
+                    </Grid>
+                    <TextBlock Text="{Binding Subject}" FontSize="13" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
+                    <TextBlock Text="{Binding Preview}" FontSize="12" Foreground="#5A6B80" TextWrapping="Wrap" MaxHeight="34" Margin="16,0,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,2,0,0">
+                      <Border IsVisible="{Binding HasAi}" Background="#E3F2F3" CornerRadius="9" Padding="8,1">
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#0A5C63" Text="{Binding AiStatusLabel, StringFormat='IA · {0}'}" />
+                      </Border>
+                      <Border IsVisible="{Binding IsPhishing}" Background="#FDECEC" CornerRadius="9" Padding="8,1">
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#8E1418" Text="Hameçonnage" />
+                      </Border>
+                      <Ellipse Width="7" Height="7" Fill="{Binding AccountBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Account}" FontSize="11" Foreground="#5A6B80" />
+                      <TextBlock IsVisible="{Binding Flagged}" Text="⚑ Suivi" FontSize="11" Foreground="#C2410C" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <!-- Volet de lecture -->
+        <Panel Grid.Column="2">
+          <TextBlock IsVisible="{Binding NoMail}" Text="Sélectionnez un message pour le lire" Foreground="#5A6B80" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <ScrollViewer IsVisible="{Binding HasMail}">
+            <StackPanel MaxWidth="820" Margin="28,22,28,40" Spacing="16">
+              <TextBlock Classes="h1" Text="{Binding SelectedMail.Subject}" />
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Width="40" Height="40" CornerRadius="20" Background="#E3F2F3">
+                  <TextBlock Text="{Binding SelectedMail.Initials}" Foreground="#0A5C63" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding SelectedMail.From}" />
+                  <TextBlock Classes="muted" Text="{Binding SelectedMail.FromEmail}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="ghost" Content="Répondre" Click="Reply_Click" />
+                  <Button Classes="ghost" Content="Transférer" Click="Forward_Click" />
+                  <Button Classes="ghost" Content="Teams" Click="TeamsChat_Click" Foreground="#4B4FB7" />
+                  <Button Classes="ghost" Content="Classer" Command="{Binding FileSelectedCommand}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Hameçonnage -->
+              <Border IsVisible="{Binding SelectedMail.IsPhishing}" Background="#FDECEC" BorderBrush="#C62828" BorderThickness="2" CornerRadius="14" Padding="16">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Attention : tentative d'hameçonnage" FontWeight="Bold" FontSize="16" Foreground="#8E1418" />
+                  <TextBlock Text="L'IA a isolé ce message et désactivé ses liens. Voici pourquoi :" FontSize="13" Foreground="#5C1012" />
+                  <ItemsControl ItemsSource="{Binding SelectedMail.SecurityReasons}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,2" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="danger" Content="Supprimer et signaler" Command="{Binding DeletePhishingCommand}" />
+                    <Button Classes="ghost" Content="Ce n'est pas un hameçonnage" Command="{Binding NotSpamCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Spam -->
+              <Border IsVisible="{Binding SelectedMail.IsSpam}" Background="#FFF6D6" BorderBrush="#E0B84A" BorderThickness="1" CornerRadius="14" Padding="16">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Courrier indésirable" FontWeight="Bold" FontSize="15" Foreground="#5C3D06" />
+                  <ItemsControl ItemsSource="{Binding SelectedMail.SecurityReasons}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,2" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primary" Content="Ce n'est pas un spam" Command="{Binding NotSpamCommand}" />
+                    <Button Classes="ghost" Content="Supprimer" Command="{Binding DeleteSelectedCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Réponse préparée par l'IA -->
+              <Border IsVisible="{Binding SelectedMail.HasAi}" Background="White" BorderBrush="#0E7C86" BorderThickness="2" CornerRadius="14" Padding="18">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock FontWeight="Bold" FontSize="15" Text="{Binding SelectedMail.AiTitle}" />
+                    <Border Grid.Column="1" Background="#E3F2F3" CornerRadius="10" Padding="10,2">
+                      <TextBlock Text="{Binding SelectedMail.AiStatusLabel}" FontSize="12" FontWeight="Bold" Foreground="#0A5C63" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Classes="muted" Text="{Binding SelectedMail.AiSummary}" />
+                  <TextBox Text="{Binding SelectedMail.AiDraft, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" />
+                  <TextBlock Classes="muted" Text="Corrigez le texte librement. Rien n'est envoyé sans votre validation." />
+                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedMail.AiPending}">
+                    <Button Classes="primary" Content="Valider et envoyer" Command="{Binding ValidateAiCommand}" />
+                    <Button Classes="ghost" Content="Ouvrir dans l'éditeur" Click="EditAi_Click" />
+                    <Button Classes="ghost" Content="Rejeter" Command="{Binding RejectAiCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border IsVisible="{Binding SelectedMail.HasAttachment}" Classes="card" Padding="12,8" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding SelectedMail.Attachment, StringFormat='📎 {0}'}" />
+              </Border>
+
+              <Border Classes="card" Padding="22">
+                <SelectableTextBlock Text="{Binding SelectedMail.Body}" TextWrapping="Wrap" LineHeight="22" />
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Grid>
+
+      <!-- CALENDRIER -->
+      <DockPanel IsVisible="{Binding IsCalendar}" Margin="20">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,14">
+          <TextBlock Classes="h1" Text="Agenda de la semaine" />
+          <Button Classes="primary" Content="Nouvelle réunion Teams" Click="TeamsMeeting_Click" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Week}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="card" Margin="4" Padding="12">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="{Binding HeaderBrush}" />
+                  <ItemsControl ItemsSource="{Binding Events}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="#E3F2F3" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                          <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding Time}" FontSize="12" FontWeight="Bold" Foreground="#0A5C63" />
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding TeamsLabel}" FontSize="12" Foreground="#5A6B80" />
+                            <Button IsVisible="{Binding Teams}" Content="Rejoindre" Command="{Binding $parent[Window].DataContext.OpenTeamsCommand}" FontSize="12" Padding="10,3" Background="#5B5FC7" Foreground="White" CornerRadius="6" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Panel>
+  </DockPanel>
+</Window>

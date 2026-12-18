@@ -1,0 +1,31 @@
+TIMELINE 2027 — Fabrice M.
+==========================
+
+Courrier, agenda, contacts et tâches dans un seul logiciel, avec une IA qui prépare
+les réponses et vous laisse valider ou corriger avant tout envoi.
+Logiciel 100 % natif (C# et Avalonia) : sa propre fenêtre, sans navigateur.
+
+INSTALLATION
+- Windows : lancer « Timeline-2027-Setup-x.y.z-Windows.exe ».
+  Raccourcis créés dans le menu Démarrer et sur le Bureau. Une nouvelle version remplace l'ancienne.
+  Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
+- Mac (puce Apple et Intel) : ouvrir le DMG, glisser « Timeline 2027 » dans Applications.
+  Au premier lancement : clic droit sur l'application → « Ouvrir » → « Ouvrir ».
+  Si macOS dit que l'application est endommagée, taper dans le Terminal :
+      xattr -cr "/Applications/Timeline 2027.app"
+
+AJOUTER VOTRE COMPTE
+Fichier › Ajouter un compte : tapez votre adresse, les serveurs se remplissent seuls.
+- IMAP (recommandé) ou POP3 pour recevoir, SMTP pour envoyer.
+- Connexion chiffrée imposée par défaut (SSL/TLS ou STARTTLS), certificat du serveur vérifié.
+- « Tester la connexion » avant d'enregistrer.
+- Le mot de passe n'est jamais écrit dans les réglages : Windows le chiffre avec votre session,
+  le Mac le range dans le Trousseau d'accès.
+- Gmail, Yahoo, iCloud : utilisez un « mot de passe d'application ».
+- Microsoft 365 / Outlook.com : connexion par la page Microsoft (OAuth) dans une prochaine version.
+
+NOM ET VERSIONS
+Le nom suit l'année de l'édition (Timeline 2028 l'an prochain) ; le numéro de version continue.
+Pour une nouvelle version : changer <Version> dans src/Timeline/Timeline.csproj et Version dans
+src/Timeline/AppInfo.cs. Pour une nouvelle année : changer Edition dans AppInfo.cs.
+GitHub fabrique alors tout seul le setup Windows et le DMG Mac (onglet « Releases »).

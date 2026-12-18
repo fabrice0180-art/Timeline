@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Timeline.Views.ContactsWindow"
+        Title="Contacts · Timeline 2027"
+        Icon="/Assets/timeline.ico"
+        Width="920" Height="640" MinWidth="680" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F7FA">
+  <Grid ColumnDefinitions="300,*">
+    <Border Background="White" BorderBrush="#DCE3EC" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="14" Spacing="10">
+          <TextBlock Classes="h2" Text="Contacts" />
+          <TextBox Text="{Binding Search}" Watermark="Rechercher un nom, une société…" />
+          <Button Classes="primary" Content="Nouveau contact" Command="{Binding AddCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Shown}" SelectedItem="{Binding Selected}">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
+                <Border Width="34" Height="34" CornerRadius="17" Background="#E3F2F3">
+                  <TextBlock Text="{Binding Initials}" FontWeight="Bold" Foreground="#0A5C63" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Company}" FontSize="12" Foreground="#5A6B80" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="★" Foreground="#C99A06" IsVisible="{Binding Favorite}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer Grid.Column="1" IsVisible="{Binding HasContact}">
+      <StackPanel Margin="24,20" Spacing="12" MaxWidth="620" HorizontalAlignment="Left">
+        <TextBlock Classes="h1" Text="{Binding Selected.Name}" />
+        <WrapPanel>
+          <Button Classes="primary" Content="Écrire un mail" Click="Mail_Click" Margin="0,0,8,8" />
+          <Button Classes="ghost" Content="Discuter sur Teams" Click="TeamsChat_Click" Foreground="#4B4FB7" Margin="0,0,8,8" />
+          <Button Classes="ghost" Content="Appeler sur Teams" Click="TeamsCall_Click" Foreground="#4B4FB7" Margin="0,0,8,8" />
+          <Button Classes="ghost" Content="Favori" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,8,8" />
+          <Button Classes="ghost" Content="Supprimer" Command="{Binding DeleteCommand}" Foreground="#C62828" Margin="0,0,8,8" />
+        </WrapPanel>
+        <Border Classes="card">
+          <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Text="Nom" VerticalAlignment="Center" Foreground="#5A6B80" />
+            <TextBox Grid.Column="1" Text="{Binding Selected.Name, Mode=TwoWay}" Margin="0,0,0,8" LostFocus="Field_LostFocus" />
+            <TextBlock Grid.Row="1" Text="E-mail" VerticalAlignment="Center" Foreground="#5A6B80" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Selected.Email, Mode=TwoWay}" Margin="0,0,0,8" LostFocus="Field_LostFocus" />
+            <TextBlock Grid.Row="2" Text="Téléphone" VerticalAlignment="Center" Foreground="#5A6B80" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Selected.Phone, Mode=TwoWay}" Margin="0,0,0,8" LostFocus="Field_LostFocus" />
+            <TextBlock Grid.Row="3" Text="Société" VerticalAlignment="Center" Foreground="#5A6B80" />
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Selected.Company, Mode=TwoWay}" Margin="0,0,0,8" LostFocus="Field_LostFocus" />
+            <TextBlock Grid.Row="4" Text="Fonction" VerticalAlignment="Center" Foreground="#5A6B80" />
+            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Selected.Role, Mode=TwoWay}" Margin="0,0,0,8" LostFocus="Field_LostFocus" />
+            <TextBlock Grid.Row="5" Text="Notes" VerticalAlignment="Top" Margin="0,6,0,0" Foreground="#5A6B80" />
+            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Selected.Notes, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" LostFocus="Field_LostFocus" />
+          </Grid>
+        </Border>
+        <TextBlock Classes="muted" Text="Les contacts sont enregistrés sur cet ordinateur. Teams s'ouvre directement sur la conversation ou l'appel avec ce contact." />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>

@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <Version>0.10.0</Version>
+    <Version>1.10.0</Version>
     <Product>Timeline 2027</Product>
     <Company>Fabrice M.</Company>
     <Authors>Fabrice M.</Authors>

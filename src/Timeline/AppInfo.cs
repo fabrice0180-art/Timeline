@@ -4,14 +4,14 @@ namespace Timeline;
 public static class AppInfo
 {
     public const string Edition = "2027";
-    public const string Version = "0.10.0";
+    public const string Version = "1.10";
     public const string Publisher = "Fabrice M.";
     public static string Product => "Timeline " + Edition;
     public static string FullName => Product + " v" + Version;
 
     public static readonly (string Version, string Date, string[] Items)[] Changelog =
     {
-        ("0.10.0", "18 décembre 2026", new[]
+        ("1.10", "18 décembre 2026", new[]
         {
             "Connexion en un clic avec Microsoft 365 / Outlook.com et Google : courrier, agenda et contacts synchronisés, sans mot de passe stocké",
             "Agenda réel à la semaine (précédente, suivante) et création de rendez-vous ; réunions Teams créées automatiquement avec Microsoft 365",

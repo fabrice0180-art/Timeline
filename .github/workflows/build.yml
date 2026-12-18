@@ -54,8 +54,9 @@ jobs:
         run: bash packaging/mac/build_dmg.sh
       - name: Vérification des deux versions
         run: |
-          file "dist/"*.app/Contents/MacOS/arm64/Timeline
-          file "dist/"*.app/Contents/MacOS/x64/Timeline
+          file "dist/"*.app/Contents/Resources/arm64/Timeline
+          file "dist/"*.app/Contents/Resources/x64/Timeline
+          codesign --verify --deep --verbose=2 "dist/"*.app
       - uses: actions/upload-artifact@v4
         with:
           name: mac

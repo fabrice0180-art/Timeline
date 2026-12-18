@@ -23,19 +23,20 @@ done
 
 # 2. Le paquet .app : un lanceur choisit la bonne version selon le Mac
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp -R publish/mac-osx-arm64 "$APP/Contents/MacOS/arm64"
-cp -R publish/mac-osx-x64 "$APP/Contents/MacOS/x64"
+# Les deux versions vont dans Resources (Apple n'accepte que du code exécutable dans MacOS)
+cp -R publish/mac-osx-arm64 "$APP/Contents/Resources/arm64"
+cp -R publish/mac-osx-x64 "$APP/Contents/Resources/x64"
 
 cat > "$APP/Contents/MacOS/Timeline" <<'LAUNCH'
 #!/bin/bash
-DIR="$(cd "$(dirname "$0")" && pwd)"
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
 if [ "$(/usr/bin/arch)" = "arm64" ] || [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then
-  exec "$DIR/arm64/Timeline" "$@"
+  exec "$RES/arm64/Timeline" "$@"
 else
-  exec "$DIR/x64/Timeline" "$@"
+  exec "$RES/x64/Timeline" "$@"
 fi
 LAUNCH
-chmod +x "$APP/Contents/MacOS/Timeline" "$APP/Contents/MacOS/arm64/Timeline" "$APP/Contents/MacOS/x64/Timeline"
+chmod +x "$APP/Contents/MacOS/Timeline" "$APP/Contents/Resources/arm64/Timeline" "$APP/Contents/Resources/x64/Timeline"
 
 # 3. Icône
 ICONSET="dist/timeline.iconset"
@@ -71,7 +72,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # 5. Signature locale (obligatoire sur puce Apple), binaire par binaire puis le paquet
-find "$APP/Contents/MacOS" -type f \( -name "*.dylib" -o -perm -u+x \) | while read -r F; do
+find "$APP/Contents/Resources" -type f \( -name "*.dylib" -o -perm -u+x \) | while read -r F; do
   if file "$F" | grep -q "Mach-O"; then codesign --force --sign - "$F"; fi
 done
 codesign --force --sign - "$APP"

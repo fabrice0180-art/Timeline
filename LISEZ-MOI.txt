@@ -24,6 +24,13 @@ Fichier › Ajouter un compte : tapez votre adresse, les serveurs se remplissent
 - Gmail, Yahoo, iCloud : utilisez un « mot de passe d'application ».
 - Microsoft 365 / Outlook.com : connexion par la page Microsoft (OAuth) dans une prochaine version.
 
+INTELLIGENCE ARTIFICIELLE (GRATUITE)
+Fichier › Intelligence artificielle :
+1. « Installer Ollama » (gratuit, une seule fois) : il fait tourner l'IA sur votre ordinateur.
+2. Choisir un modèle (Qwen 2.5 recommandé) puis « Télécharger le modèle » (une seule fois, environ 5 Go).
+L'IA lit le mail et ses pièces jointes, résume, repère les tâches et prépare la réponse que vous validez.
+Gratuite, illimitée, et vos mails ne quittent pas l'ordinateur. Claude (en ligne, payant) reste possible en option.
+
 NOM ET VERSIONS
 Le nom suit l'année de l'édition (Timeline 2028 l'an prochain) ; le numéro de version continue.
 Pour une nouvelle version : changer <Version> dans src/Timeline/Timeline.csproj et Version dans

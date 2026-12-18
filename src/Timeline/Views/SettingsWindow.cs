@@ -150,39 +150,153 @@ public class SettingsWindow : Window
 
     private Control AiTab()
     {
+        // --- Choix du moteur ---
+        var localRadio = new RadioButton { GroupName = "moteur", Content = "IA gratuite, sur votre ordinateur (recommandé) — rien ne sort de chez vous", IsChecked = _vm.AiEngine != "claude" };
+        var claudeRadio = new RadioButton { GroupName = "moteur", Content = "Claude, en ligne (payant, plus rapide et plus précis)", IsChecked = _vm.AiEngine == "claude" };
+        localRadio.IsCheckedChanged += (_, _) => { if (localRadio.IsChecked == true) { _vm.AiEngine = "local"; _vm.Save(); } };
+        claudeRadio.IsCheckedChanged += (_, _) => { if (claudeRadio.IsChecked == true) { _vm.AiEngine = "claude"; _vm.Save(); } };
+
+        // --- IA gratuite (Ollama) ---
+        var status = Ui.Text("Vérification…", 13, true, "#2B3A4E");
+        var models = new ComboBox
+        {
+            ItemsSource = AiService.LocalModels.Select(m => m.Label).ToList(),
+            SelectedIndex = Math.Max(0, Array.FindIndex(AiService.LocalModels, m => m.Name == _vm.LocalModel)),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8, IsVisible = false };
+        var barText = Note("");
+        Button? download = null;
+
+        async void Check()
+        {
+            var (running, installed) = await AiService.LocalStatusAsync();
+            var model = AiService.LocalModels[Math.Max(0, models.SelectedIndex)].Name;
+            if (!running)
+            {
+                status.Text = "✖ Ollama n'est pas démarré. Installez-le (gratuit), puis cliquez sur « Vérifier ».";
+                status.Foreground = new SolidColorBrush(Color.Parse("#8E1418"));
+                if (download != null) download.IsEnabled = false;
+            }
+            else if (!AiService.HasModel(installed, model))
+            {
+                status.Text = "● Ollama est prêt. Il reste à télécharger le modèle choisi (une seule fois).";
+                status.Foreground = new SolidColorBrush(Color.Parse("#8A5A00"));
+                if (download != null) download.IsEnabled = true;
+            }
+            else
+            {
+                status.Text = "✔ IA gratuite prête : " + model + ". Rien n'est envoyé sur Internet.";
+                status.Foreground = new SolidColorBrush(Color.Parse("#0A5C63"));
+                if (download != null) download.IsEnabled = false;
+            }
+        }
+
+        models.SelectionChanged += (_, _) =>
+        {
+            if (models.SelectedIndex < 0) return;
+            _vm.LocalModel = AiService.LocalModels[models.SelectedIndex].Name;
+            _vm.Save();
+            Check();
+        };
+
+        download = Ui.Btn("Télécharger le modèle", "primary", async (_, _) =>
+        {
+            var model = AiService.LocalModels[Math.Max(0, models.SelectedIndex)].Name;
+            download!.IsEnabled = false;
+            bar.IsVisible = true;
+            var progress = new Progress<(double Ratio, string Text)>(p =>
+            {
+                bar.Value = p.Ratio;
+                barText.Text = p.Ratio > 0 ? p.Text + " — " + (int)(p.Ratio * 100) + " %" : p.Text;
+            });
+            try
+            {
+                await AiService.PullAsync(model, progress);
+                barText.Text = "Modèle installé.";
+            }
+            catch (Exception ex)
+            {
+                barText.Text = "Téléchargement impossible : " + ex.Message;
+            }
+            bar.IsVisible = false;
+            Check();
+        });
+        download.IsEnabled = false;
+        var verify = Ui.Btn("Vérifier", "ghost", (_, _) => Check());
+        Check();
+
+        // --- Claude (option payante) ---
         var key = new TextBox { PasswordChar = '•', Watermark = AiService.HasKey ? "Clé enregistrée (laisser vide pour la garder)" : "Collez votre clé d'API Claude (sk-ant-…)" };
-        var state = Note(AiService.HasKey ? "Clé enregistrée dans " + SecretStore.Where + "." : "Aucune clé enregistrée : l'IA est désactivée.");
-        var saveKey = Ui.Btn("Enregistrer la clé", "primary", (_, _) =>
+        var keyState = Note(AiService.HasKey ? "Clé enregistrée dans " + SecretStore.Where + "." : "Aucune clé enregistrée.");
+        var saveKey = Ui.Btn("Enregistrer la clé", "ghost", (_, _) =>
         {
             var k = (key.Text ?? "").Trim();
             if (k.Length == 0) return;
             SecretStore.Save(AiService.KeyName, k);
             key.Text = "";
-            state.Text = "Clé enregistrée dans " + SecretStore.Where + ".";
+            keyState.Text = "Clé enregistrée dans " + SecretStore.Where + ".";
         });
         var removeKey = Ui.Btn("Supprimer la clé", "ghost", (_, _) =>
         {
             SecretStore.Delete(AiService.KeyName);
-            state.Text = "Clé supprimée : l'IA est désactivée.";
+            keyState.Text = "Clé supprimée.";
         });
+
         return new StackPanel
         {
             Spacing = 10,
             Children =
             {
                 Ui.Text("Intelligence artificielle", 18, true),
-                Note("L'IA (Claude, d'Anthropic) lit le mail et ses documents joints (PDF, Word, texte), indique de quoi il s'agit, résume, " +
-                     "repère les tâches et rédige la réponse. Rien n'est envoyé sans votre validation."),
-                Note("Confidentialité : le texte du mail et des documents est envoyé à Anthropic pour être traité, avec votre propre clé. " +
-                     "N'activez pas l'IA pour des messages que vous ne devez pas confier à un prestataire."),
-                Link("Créer une clé d'API (Claude Console)", "https://console.anthropic.com/settings/keys"),
-                key,
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { saveKey, removeKey } },
-                state,
-                Ui.Text("Modèle", 13, true),
-                Bound(nameof(MainViewModel.AiModel), false, "claude-sonnet-5-5"),
+                Note("L'IA lit le mail et ses documents joints (PDF, Word, texte), indique de quoi il s'agit, résume, repère les tâches " +
+                     "et rédige la réponse. Rien n'est envoyé sans votre validation."),
+                localRadio,
+                claudeRadio,
                 BoundCheck(nameof(MainViewModel.AutoAi), "Préparer automatiquement la réponse des nouveaux mails (5 au plus par relève)"),
-                Note("Chaque analyse est facturée par Anthropic sur votre compte (quelques centimes par mail, davantage avec de longs documents)."),
+
+                new Border
+                {
+                    Classes = { "card" },
+                    Child = new StackPanel
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            Ui.Text("IA gratuite sur votre ordinateur", 15, true, "#0A5C63"),
+                            Note("Fonctionne avec Ollama, un logiciel gratuit qui fait tourner l'IA sur votre PC ou votre Mac. " +
+                                 "Gratuit et illimité, et vos mails ne quittent jamais l'ordinateur. Une réponse prend de 20 secondes à 1 minute selon le modèle."),
+                            Note("Étape 1 : installez Ollama (une fois).  Étape 2 : choisissez un modèle et téléchargez-le (une fois).  C'est tout."),
+                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Link("Installer Ollama (gratuit)", "https://ollama.com/download"), verify } },
+                            status,
+                            Ui.Text("Modèle", 13, true),
+                            models,
+                            download,
+                            bar,
+                            barText,
+                        },
+                    },
+                },
+
+                new Border
+                {
+                    Classes = { "card" },
+                    Child = new StackPanel
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            Ui.Text("Claude en ligne (option payante)", 15, true, "#5A6B80"),
+                            Note("Plus rapide et meilleur sur les longs documents. Facturé par Anthropic sur votre compte (quelques centimes par mail). " +
+                                 "Le texte des mails analysés est envoyé à Anthropic."),
+                            Link("Créer une clé d'API (Claude Console)", "https://console.anthropic.com/settings/keys"),
+                            key,
+                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { saveKey, removeKey } },
+                            keyState,
+                            Bound(nameof(MainViewModel.AiModel), false, "claude-sonnet-5-5"),
+                        },
+                    },
+                },
             },
         };
     }

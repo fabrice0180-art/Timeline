@@ -41,6 +41,8 @@ public static class Storage
         // Intelligence artificielle
         public string AiModel { get; set; } = "claude-sonnet-5-5";
         public bool AutoAi { get; set; }
+        public string AiEngine { get; set; } = "local";
+        public string LocalModel { get; set; } = "qwen2.5:7b";
     }
 
     private static string MailsPath => Path.Combine(Folder, "courrier.json");

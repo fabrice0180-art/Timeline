@@ -4,13 +4,19 @@ namespace Timeline;
 public static class AppInfo
 {
     public const string Edition = "2027";
-    public const string Version = "1.10";
+    public const string Version = "1.11";
     public const string Publisher = "Fabrice M.";
     public static string Product => "Timeline " + Edition;
     public static string FullName => Product + " v" + Version;
 
     public static readonly (string Version, string Date, string[] Items)[] Changelog =
     {
+        ("1.11", "18 décembre 2026", new[]
+        {
+            "IA gratuite intégrée : elle tourne sur votre ordinateur (Ollama), sans abonnement, sans limite, et vos mails ne sortent pas de chez vous",
+            "Choix du modèle gratuit (Qwen 2.5, Mistral NeMo, Gemma 3, Llama 3.2) et téléchargement depuis Timeline, avec la progression",
+            "Claude reste disponible en option payante",
+        }),
         ("1.10", "18 décembre 2026", new[]
         {
             "Connexion en un clic avec Microsoft 365 / Outlook.com et Google : courrier, agenda et contacts synchronisés, sans mot de passe stocké",

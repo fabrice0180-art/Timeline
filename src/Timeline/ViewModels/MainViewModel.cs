@@ -67,6 +67,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _googleClientSecret = "";
     [ObservableProperty] private string _aiModel = "claude-sonnet-5-5";
     [ObservableProperty] private bool _autoAi;
+    /// <summary>« local » : IA gratuite sur l'ordinateur ; « claude » : IA payante en ligne.</summary>
+    [ObservableProperty] private string _aiEngine = "local";
+    [ObservableProperty] private string _localModel = "qwen2.5:7b";
 
     // Agenda
     [ObservableProperty] private DateTime _weekStart = MondayOf(DateTime.Today);
@@ -118,8 +121,11 @@ public partial class MainViewModel : ObservableObject
             GoogleClientSecret = data.GoogleClientSecret;
             if (!string.IsNullOrWhiteSpace(data.AiModel)) AiModel = data.AiModel;
             AutoAi = data.AutoAi;
+            if (!string.IsNullOrWhiteSpace(data.AiEngine)) AiEngine = data.AiEngine;
+            if (!string.IsNullOrWhiteSpace(data.LocalModel)) LocalModel = data.LocalModel;
         }
         ApplyOAuthSettings();
+        ApplyAiSettings();
         if (data == null || data.Contacts.Count == 0) foreach (var c in DemoData.Contacts()) Contacts.Add(c);
         if (data == null || data.Tasks.Count == 0) foreach (var t in DemoData.Tasks()) Tasks.Add(t);
 
@@ -162,6 +168,15 @@ public partial class MainViewModel : ObservableObject
         OAuthService.GoogleClientId = GoogleClientId.Trim();
         OAuthService.GoogleClientSecret = GoogleClientSecret.Trim();
     }
+
+    public void ApplyAiSettings()
+    {
+        AiService.Engine = AiEngine == "claude" ? "claude" : "local";
+        AiService.LocalModel = string.IsNullOrWhiteSpace(LocalModel) ? "qwen2.5:7b" : LocalModel.Trim();
+    }
+
+    partial void OnAiEngineChanged(string value) => ApplyAiSettings();
+    partial void OnLocalModelChanged(string value) => ApplyAiSettings();
 
     // ---------- Navigation ----------
 
@@ -325,13 +340,13 @@ public partial class MainViewModel : ObservableObject
 
     private async Task AnalyzeAsync(Mail m, bool userAsked)
     {
-        if (!AiService.HasKey)
+        if (!AiService.IsReady)
         {
-            if (userAsked) Status = "Ajoutez votre clé d'IA : Fichier › Intelligence artificielle";
+            if (userAsked) Status = "Choisissez l'IA gratuite ou ajoutez votre clé Claude : Fichier › Intelligence artificielle";
             return;
         }
         AiBusy = true;
-        if (userAsked) Status = "L'IA lit le message" + (m.Attachments.Count > 0 ? " et ses documents joints" : "") + "…";
+        if (userAsked) Status = "L'IA" + (AiService.Engine == "local" ? " gratuite (sur votre ordinateur)" : "") + " lit le message" + (m.Attachments.Count > 0 ? " et ses documents joints" : "") + "…";
         try
         {
             var r = await AiService.AnalyzeAsync(m, AiModel, Signature, MyName);
@@ -560,7 +575,7 @@ public partial class MainViewModel : ObservableObject
         Save();
 
         // L'IA prépare d'elle-même les réponses des nouveaux mails (si activé)
-        if (AutoAi && AiService.HasKey)
+        if (AutoAi && AiService.IsReady)
             foreach (var m in newOnes.Take(5))
                 await AnalyzeAsync(m, false);
     }
@@ -732,5 +747,7 @@ public partial class MainViewModel : ObservableObject
         GoogleClientSecret = GoogleClientSecret,
         AiModel = AiModel,
         AutoAi = AutoAi,
+        AiEngine = AiEngine,
+        LocalModel = LocalModel,
     });
 }

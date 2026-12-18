@@ -44,6 +44,9 @@
               <StackPanel Orientation="Horizontal">
                 <Button Classes="rib" Click="Oof_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 A8,8 0 1 1 20,12 A8,8 0 1 1 4,12 M12,7 V12 L15,14" /><TextBlock Text="Réponses&#10;automatiques" TextAlignment="Center" /></StackPanel></Button>
                 <Button Classes="rib" Click="Signature_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,18 C8,10 10,10 12,16 C14,20 16,12 20,8 M4,21 H20" /><TextBlock Text="Signature" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Rules_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,6 H20 M4,12 H14 M4,18 H10 M16,15 L19,18 L16,21" /><TextBlock Text="Règles de&#10;classement" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Connections_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M9,15 L15,9 M7,11 L5,13 A3.5,3.5 0 0 0 11,19 L13,17 M17,13 L19,11 A3.5,3.5 0 0 0 13,5 L11,7" /><TextBlock Text="Connexions&#10;Microsoft, Google" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="AiSettings_Click"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M12,3 L14,10 L21,12 L14,14 L12,21 L10,14 L3,12 L10,10 Z" /><TextBlock Text="Intelligence&#10;artificielle" TextAlignment="Center" /></StackPanel></Button>
               </StackPanel>
               <TextBlock Classes="grouplabel" Text="Réglages" />
             </StackPanel></Border>
@@ -79,6 +82,7 @@
             <Border Classes="group"><StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Button Classes="rib" Command="{Binding ToggleFlagCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M6,21 V4 H18 L16,8 L18,12 H6" /><TextBlock Text="Suivi" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Command="{Binding MarkUnreadCommand}"><StackPanel Spacing="4"><Path Classes="ico" Data="M3,5 H21 V19 H3 Z M3,6 L12,13 L21,6 M18,3 A2,2 0 1 1 18,7" /><TextBlock Text="Marquer&#10;non lu" TextAlignment="Center" /></StackPanel></Button>
                 <Button Classes="rib" Click="TaskFromMail_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 L9,17 L20,6" /><TextBlock Text="Créer&#10;une tâche" TextAlignment="Center" /></StackPanel></Button>
               </StackPanel>
               <TextBlock Classes="grouplabel" Text="Indicateurs" />
@@ -127,8 +131,12 @@
         <TabItem Header="Assistant IA">
           <StackPanel Orientation="Horizontal">
             <Border Classes="group"><StackPanel>
-              <Button Classes="rib" Click="Queue_Click"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M12,3 L14,10 L21,12 L14,14 L12,21 L10,14 L3,12 L10,10 Z" /><TextBlock Text="Messages&#10;à valider" TextAlignment="Center" /></StackPanel></Button>
-              <TextBlock Classes="grouplabel" Text="Validation" />
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="rib" Command="{Binding AnalyzeSelectedCommand}"><StackPanel Spacing="4"><Path Classes="ico accent" Data="M12,3 L14,10 L21,12 L14,14 L12,21 L10,14 L3,12 L10,10 Z" /><TextBlock Text="Préparer&#10;la réponse" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="Queue_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M4,12 L9,17 L20,6" /><TextBlock Text="Messages&#10;à valider" TextAlignment="Center" /></StackPanel></Button>
+                <Button Classes="rib" Click="AiSettings_Click"><StackPanel Spacing="4"><Path Classes="ico" Data="M12,8 A4,4 0 1 1 12,16 A4,4 0 1 1 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22" /><TextBlock Text="Réglages&#10;de l'IA" TextAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Classes="grouplabel" Text="Assistant IA" />
             </StackPanel></Border>
           </StackPanel>
         </TabItem>
@@ -259,6 +267,36 @@
                 </StackPanel>
               </Grid>
 
+              <!-- Pièces jointes reçues -->
+              <ItemsControl IsVisible="{Binding SelectedMail.HasFiles}" ItemsSource="{Binding SelectedMail.Attachments}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="card" Padding="12,8" Margin="0,0,8,8">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Label, StringFormat='📎 {0}'}" VerticalAlignment="Center" />
+                        <Button Classes="ghost" Content="Ouvrir" Padding="10,3" Command="{Binding $parent[Window].DataContext.OpenAttachmentCommand}" CommandParameter="{Binding}" />
+                        <Button Classes="ghost" Content="Enregistrer" Padding="10,3" Command="{Binding $parent[Window].DataContext.SaveAttachmentCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- Demander à l'IA -->
+              <Border IsVisible="{Binding !SelectedMail.HasAi}" Background="#E3F2F3" CornerRadius="12" Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="Assistant IA" FontWeight="Bold" Foreground="#0A5C63" />
+                    <TextBlock Classes="muted" IsVisible="{Binding !SelectedMail.HasAiSummary}" Text="L'IA peut lire ce mail et ses documents joints, le résumer et préparer une réponse que vous validerez." />
+                    <TextBlock IsVisible="{Binding SelectedMail.HasAiSummary}" Text="{Binding SelectedMail.AiSummary}" TextWrapping="Wrap" FontSize="13" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="primary" Margin="12,0,0,0" Content="Préparer avec l'IA" Command="{Binding AnalyzeSelectedCommand}" IsEnabled="{Binding CanAi}" />
+                </Grid>
+              </Border>
+
               <!-- Hameçonnage -->
               <Border IsVisible="{Binding SelectedMail.IsPhishing}" Background="#FDECEC" BorderBrush="#C62828" BorderThickness="2" CornerRadius="14" Padding="16">
                 <StackPanel Spacing="8">
@@ -301,18 +339,30 @@
                       <TextBlock Text="{Binding SelectedMail.AiStatusLabel}" FontSize="12" FontWeight="Bold" Foreground="#0A5C63" />
                     </Border>
                   </Grid>
-                  <TextBlock Classes="muted" Text="{Binding SelectedMail.AiSummary}" />
+                  <TextBlock Text="{Binding SelectedMail.AiSummary}" TextWrapping="Wrap" FontSize="13" Foreground="#2B3A4E" />
                   <TextBox Text="{Binding SelectedMail.AiDraft, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" />
                   <TextBlock Classes="muted" Text="Corrigez le texte librement. Rien n'est envoyé sans votre validation." />
                   <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedMail.AiPending}">
                     <Button Classes="primary" Content="Valider et envoyer" Command="{Binding ValidateAiCommand}" />
                     <Button Classes="ghost" Content="Ouvrir dans l'éditeur" Click="EditAi_Click" />
+                    <Button Classes="ghost" Content="Refaire" Command="{Binding AnalyzeSelectedCommand}" IsEnabled="{Binding CanAi}" />
                     <Button Classes="ghost" Content="Rejeter" Command="{Binding RejectAiCommand}" />
                   </StackPanel>
                 </StackPanel>
               </Border>
 
-              <Border IsVisible="{Binding SelectedMail.HasAttachment}" Classes="card" Padding="12,8" HorizontalAlignment="Left">
+              <!-- Tâches repérées par l'IA -->
+              <Border IsVisible="{Binding SelectedMail.HasAiTasks}" Classes="card" Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tâches repérées par l'IA" FontWeight="Bold" />
+                    <TextBlock Text="{Binding SelectedMail.AiTasksText}" TextWrapping="Wrap" FontSize="13" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Center" Content="Ajouter aux tâches" Command="{Binding AddAiTasksCommand}" />
+                </Grid>
+              </Border>
+
+              <Border IsVisible="{Binding SelectedMail.HasDemoAttachment}" Classes="card" Padding="12,8" HorizontalAlignment="Left">
                 <TextBlock Text="{Binding SelectedMail.Attachment, StringFormat='📎 {0}'}" />
               </Border>
 
@@ -326,13 +376,21 @@
 
       <!-- CALENDRIER -->
       <DockPanel IsVisible="{Binding IsCalendar}" Margin="20">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,14">
-          <TextBlock Classes="h1" Text="Agenda de la semaine" />
-          <Button Classes="primary" Content="Nouvelle réunion Teams" Click="TeamsMeeting_Click" />
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,14">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h1" Text="{Binding WeekLabel}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button Classes="ghost" Content="‹ Précédente" Command="{Binding PrevWeekCommand}" />
+              <Button Classes="ghost" Content="Aujourd'hui" Command="{Binding ThisWeekCommand}" />
+              <Button Classes="ghost" Content="Suivante ›" Command="{Binding NextWeekCommand}" />
+              <Button Classes="primary" Content="Nouveau rendez-vous" Click="NewEvent_Click" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="muted" Text="{Binding CalendarNote}" />
         </StackPanel>
         <ItemsControl ItemsSource="{Binding Week}">
           <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
@@ -347,7 +405,7 @@
                             <TextBlock Text="{Binding Time}" FontSize="12" FontWeight="Bold" Foreground="#0A5C63" />
                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding TeamsLabel}" FontSize="12" Foreground="#5A6B80" />
-                            <Button IsVisible="{Binding Teams}" Content="Rejoindre" Command="{Binding $parent[Window].DataContext.OpenTeamsCommand}" FontSize="12" Padding="10,3" Background="#5B5FC7" Foreground="White" CornerRadius="6" />
+                            <Button IsVisible="{Binding CanJoin}" Content="Rejoindre" Command="{Binding $parent[Window].DataContext.JoinEventCommand}" CommandParameter="{Binding}" FontSize="12" Padding="10,3" Background="#5B5FC7" Foreground="White" CornerRadius="6" />
                           </StackPanel>
                         </Border>
                       </DataTemplate>

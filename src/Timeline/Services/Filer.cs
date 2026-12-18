@@ -24,15 +24,25 @@ public static class Filer
         return sb.ToString();
     }
 
-    public static List<FilingChoice> Suggest(Mail m, IEnumerable<Folder> folders, IDictionary<string, string> remembered)
+    public static List<FilingChoice> Suggest(Mail m, IEnumerable<Folder> folders, IDictionary<string, string> remembered, IEnumerable<FilingRule>? rules = null)
     {
         var list = new List<FilingChoice>();
         var archive = folders.Where(f => f.Path.StartsWith("Archives/", StringComparison.Ordinal)).ToList();
 
+        // Règles créées par l'utilisateur : prioritaires
+        foreach (var r in rules ?? Enumerable.Empty<FilingRule>())
+        {
+            if (string.IsNullOrWhiteSpace(r.Contains) || string.IsNullOrWhiteSpace(r.Folder)) continue;
+            var target = r.Field == "Objet" ? m.Subject : m.From + " " + m.FromEmail;
+            if (!Norm(target).Contains(Norm(r.Contains.Trim()))) continue;
+            var f = archive.FirstOrDefault(x => x.Path == r.Folder) ?? new Folder { Path = r.Folder };
+            if (list.All(c => c.Folder.Path != f.Path)) list.Add(new FilingChoice { Folder = f, Percent = 100, Reason = "Règle : " + r.Label });
+        }
+
         if (!string.IsNullOrEmpty(m.FromEmail) && remembered.TryGetValue(m.FromEmail.ToLowerInvariant(), out var path))
         {
             var f = archive.FirstOrDefault(x => x.Path == path);
-            if (f != null) list.Add(new FilingChoice { Folder = f, Percent = 99, Reason = "Vous avez déjà classé cet expéditeur ici" });
+            if (f != null && list.All(c => c.Folder.Path != f.Path)) list.Add(new FilingChoice { Folder = f, Percent = 99, Reason = "Vous avez déjà classé cet expéditeur ici" });
         }
 
         var from = Norm(m.From + " " + m.FromEmail + " " + m.Organization);
@@ -41,7 +51,7 @@ public static class Filer
 
         foreach (var f in archive)
         {
-            if (list.Any(c => c.Folder == f)) continue;
+            if (list.Any(c => c.Folder.Path == f.Path)) continue;
             int score = 0;
             string reason = "";
             var keys = f.Keywords.Length > 0 ? f.Keywords : new[] { Norm(f.Name) };

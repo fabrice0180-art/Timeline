@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -15,9 +16,15 @@ public partial class AccountWindow : Window
     private bool _loading;
     private ServerGuess? _guess;
 
-    public AccountWindow(MainViewModel vm)
+    private readonly Action<string> _openUrl;
+    private readonly Action _openConnections;
+    private System.Threading.CancellationTokenSource? _signIn;
+
+    public AccountWindow(MainViewModel vm, Action<string> openUrl, Action openConnections)
     {
         _vm = vm;
+        _openUrl = openUrl;
+        _openConnections = openConnections;
         InitializeComponent();
         SecretText.Text = "Votre mot de passe n'est jamais écrit dans les réglages : il est rangé dans " + SecretStore.Where + ".";
         foreach (var box in new[] { InHost, OutHost, EmailBox, PasswordBox, UserBox })
@@ -145,5 +152,67 @@ public partial class AccountWindow : Window
         Close();
     }
 
-    private void Cancel_Click(object? sender, RoutedEventArgs e) => Close();
+    private void Cancel_Click(object? sender, RoutedEventArgs e) { _signIn?.Cancel(); Close(); }
+
+    private void Microsoft_Click(object? sender, RoutedEventArgs e) => SignIn("microsoft");
+    private void Google_Click(object? sender, RoutedEventArgs e) => SignIn("google");
+
+    /// <summary>Connexion par la page du fournisseur, puis création du compte (courrier, agenda, contacts).</summary>
+    private async void SignIn(string provider)
+    {
+        var label = provider == "microsoft" ? "Microsoft" : "Google";
+        OAuthInfo.IsVisible = true;
+        if (!OAuthService.IsConfigured(provider))
+        {
+            OAuthInfo.Text = "Avant la première connexion " + label + ", Timeline doit être déclaré chez " + label +
+                             " (gratuit, une seule fois). La page Réglages › Connexions vient de s'ouvrir avec les étapes.";
+            _openConnections();
+            return;
+        }
+        _signIn?.Cancel();
+        _signIn = new System.Threading.CancellationTokenSource();
+        MsButton.IsEnabled = GoogleButton.IsEnabled = false;
+        OAuthInfo.Text = "La page de connexion " + label + " s'est ouverte dans votre navigateur. Connectez-vous, puis revenez ici.";
+        try
+        {
+            var r = await OAuthService.SignInAsync(provider, uri => { _openUrl(uri.ToString()); return System.Threading.Tasks.Task.CompletedTask; }, _signIn.Token);
+            var ms = provider == "microsoft";
+            var consumer = ms && System.Text.RegularExpressions.Regex.IsMatch(r.Email, @"@(outlook|hotmail|live|msn)\.", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var a = new MailAccount
+            {
+                Provider = provider,
+                Name = r.Email,
+                Email = r.Email,
+                UserName = r.Email,
+                IncomingKind = IncomingKind.Imap,
+                IncomingHost = ms ? "outlook.office365.com" : "imap.gmail.com",
+                IncomingPort = 993,
+                IncomingSecurity = MailSecurity.Ssl,
+                SmtpHost = ms ? (consumer ? "smtp-mail.outlook.com" : "smtp.office365.com") : "smtp.gmail.com",
+                SmtpPort = ms ? 587 : 465,
+                SmtpSecurity = ms ? MailSecurity.StartTls : MailSecurity.Ssl,
+                Color = ms ? "#0F6CBD" : "#D93025",
+            };
+            if (_vm.Accounts.Any(x => x.Email.Equals(a.Email, StringComparison.OrdinalIgnoreCase)))
+            {
+                var old = _vm.Accounts.First(x => x.Email.Equals(a.Email, StringComparison.OrdinalIgnoreCase));
+                _vm.RemoveAccount(old);
+            }
+            _vm.AddAccount(a, r.RefreshToken);
+            _vm.Status = "Compte " + label + " connecté : " + r.Email + " (courrier, agenda et contacts)";
+            Close();
+        }
+        catch (OperationCanceledException)
+        {
+            OAuthInfo.Text = "Connexion annulée ou délai dépassé (5 minutes).";
+        }
+        catch (Exception ex)
+        {
+            OAuthInfo.Text = "Connexion impossible : " + ex.Message;
+        }
+        finally
+        {
+            MsButton.IsEnabled = GoogleButton.IsEnabled = true;
+        }
+    }
 }

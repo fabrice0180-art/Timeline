@@ -15,10 +15,31 @@
         <CheckBox x:Name="CheckAttach" Content="Vérifier les pièces jointes oubliées" IsChecked="True" />
       </StackPanel>
     </Border>
+    <Border DockPanel.Dock="Top" Background="#FBFCFD" BorderBrush="#DCE3EC" BorderThickness="0,0,0,1" Padding="12,6">
+      <WrapPanel>
+        <Button Classes="ghost" Margin="0,0,6,0" Padding="10,4" Content="Joindre un fichier" Click="Attach_Click" />
+        <Border Width="1" Background="#DCE3EC" Margin="6,2" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" FontWeight="Bold" Content="G" ToolTip.Tip="Gras (Ctrl+B)" Click="Bold_Click" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" FontStyle="Italic" Content="I" ToolTip.Tip="Italique (Ctrl+I)" Click="Italic_Click" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" Content="S" ToolTip.Tip="Souligné (Ctrl+U)" Click="Underline_Click" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" Background="#FFF1A8" Content="Surligner" Click="Highlight_Click" />
+        <ComboBox x:Name="ColorBox" Margin="0,0,4,0" PlaceholderText="Couleur" SelectionChanged="Color_Changed">
+          <ComboBoxItem Content="Rouge" Foreground="#C62828" />
+          <ComboBoxItem Content="Vert" Foreground="#0E7C86" />
+          <ComboBoxItem Content="Bleu" Foreground="#0F6CBD" />
+          <ComboBoxItem Content="Orange" Foreground="#C2410C" />
+        </ComboBox>
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" Content="Titre" Click="Title_Click" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" Content="• Puces" Click="Bullets_Click" />
+        <Button Classes="ghost" Margin="0,0,4,0" Padding="10,4" Content="1. Numéros" Click="Numbers_Click" />
+        <Border Width="1" Background="#DCE3EC" Margin="6,2" />
+        <ToggleButton x:Name="PreviewToggle" Padding="10,4" Content="Aperçu" IsCheckedChanged="Preview_Changed" />
+      </WrapPanel>
+    </Border>
     <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#DCE3EC" BorderThickness="0,1,0,0" Padding="12,6">
       <TextBlock x:Name="Info" FontSize="12" Foreground="#2B3A4E" TextWrapping="Wrap" Text="Rédigez votre message." />
     </Border>
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" ColumnDefinitions="70,*" Margin="16,12">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="70,*" Margin="16,12">
       <TextBlock Text="De" VerticalAlignment="Center" Foreground="#5A6B80" />
       <ComboBox x:Name="FromBox" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,0,0,8" />
       <TextBlock Grid.Row="1" Text="À" VerticalAlignment="Center" Foreground="#5A6B80" />
@@ -27,7 +48,17 @@
       <TextBox x:Name="CcBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" />
       <TextBlock Grid.Row="3" Text="Objet" VerticalAlignment="Center" Foreground="#5A6B80" />
       <TextBox x:Name="SubjectBox" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8" />
-      <TextBox x:Name="BodyBox" Grid.Row="4" Grid.ColumnSpan="2" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" FontSize="15" />
+      <ItemsControl x:Name="AttachList" Grid.Row="4" Grid.ColumnSpan="2" Margin="0,0,0,8">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+      <TextBox x:Name="BodyBox" Grid.Row="5" Grid.ColumnSpan="2" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" FontSize="15" KeyDown="Body_KeyDown" />
+      <Border x:Name="PreviewBorder" Grid.Row="5" Grid.ColumnSpan="2" IsVisible="False" Background="White" BorderBrush="#DCE3EC" BorderThickness="1" CornerRadius="6" Padding="14">
+        <ScrollViewer>
+          <SelectableTextBlock x:Name="PreviewText" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
+        </ScrollViewer>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

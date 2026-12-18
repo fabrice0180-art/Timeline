@@ -17,7 +17,20 @@
     <ScrollViewer>
       <StackPanel Margin="22,18" Spacing="14">
         <TextBlock Classes="h1" Text="Ajouter un compte de messagerie" />
-        <TextBlock Classes="muted" Text="Tapez votre adresse : Timeline trouve les serveurs tout seul. Vous pouvez tout modifier à la main." />
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="Connexion en un clic (recommandé)" />
+            <TextBlock Classes="muted" Text="Courrier, agenda et contacts synchronisés. La connexion se fait sur la page officielle de Microsoft ou de Google : Timeline ne voit jamais votre mot de passe." />
+            <WrapPanel>
+              <Button x:Name="MsButton" Classes="primary" Background="#0F6CBD" Margin="0,0,8,8" Content="Se connecter avec Microsoft 365 / Outlook.com" Click="Microsoft_Click" />
+              <Button x:Name="GoogleButton" Classes="ghost" Margin="0,0,8,8" Content="Se connecter avec Google (Gmail)" Click="Google_Click" />
+            </WrapPanel>
+            <TextBlock x:Name="OAuthInfo" Classes="muted" IsVisible="False" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="h2" Text="Autre messagerie : IMAP ou POP" Margin="0,6,0,0" />
+        <TextBlock Classes="muted" Text="Orange, Free, SFR, OVH, La Poste, Gmail avec mot de passe d'application… Tapez votre adresse : Timeline trouve les serveurs tout seul. Vous pouvez tout modifier à la main." />
 
         <Border Classes="card">
           <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto">

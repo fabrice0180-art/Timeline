@@ -20,7 +20,7 @@ public static class Storage
         }
     }
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
 
     public class Data
     {
@@ -33,6 +33,49 @@ public static class Storage
         public string OofMessage { get; set; } = "";
         public string Signature { get; set; } = "";
         public bool AutoFile { get; set; } = true;
+        public List<FilingRule> Rules { get; set; } = new();
+        // Connexions Microsoft et Google (identifiants d'application, pas des secrets personnels)
+        public string MicrosoftClientId { get; set; } = "";
+        public string GoogleClientId { get; set; } = "";
+        public string GoogleClientSecret { get; set; } = "";
+        // Intelligence artificielle
+        public string AiModel { get; set; } = "claude-sonnet-5-5";
+        public bool AutoAi { get; set; }
+    }
+
+    private static string MailsPath => Path.Combine(Folder, "courrier.json");
+
+    /// <summary>Copie locale des mails : ouverture instantanée, recherche et lecture hors connexion.</summary>
+    public static List<Mail> LoadMails()
+    {
+        try
+        {
+            if (!File.Exists(MailsPath)) return new();
+            return JsonSerializer.Deserialize<List<Mail>>(File.ReadAllText(MailsPath), Options) ?? new();
+        }
+        catch
+        {
+            return new();
+        }
+    }
+
+    public static void SaveMails(IEnumerable<Mail> mails)
+    {
+        try
+        {
+            var tmp = MailsPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(mails, Options));
+            File.Move(tmp, MailsPath, true);
+        }
+        catch { }
+    }
+
+    public static string AttachmentFolder(string mailId)
+    {
+        var safe = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(mailId)))[..16];
+        var dir = Path.Combine(Folder, "pieces-jointes", safe);
+        Directory.CreateDirectory(dir);
+        return dir;
     }
 
     private static string FilePath => Path.Combine(Folder, "timeline.json");

@@ -4,13 +4,25 @@ namespace Timeline;
 public static class AppInfo
 {
     public const string Edition = "2027";
-    public const string Version = "0.9.0";
+    public const string Version = "0.10.0";
     public const string Publisher = "Fabrice M.";
     public static string Product => "Timeline " + Edition;
     public static string FullName => Product + " v" + Version;
 
     public static readonly (string Version, string Date, string[] Items)[] Changelog =
     {
+        ("0.10.0", "18 décembre 2026", new[]
+        {
+            "Connexion en un clic avec Microsoft 365 / Outlook.com et Google : courrier, agenda et contacts synchronisés, sans mot de passe stocké",
+            "Agenda réel à la semaine (précédente, suivante) et création de rendez-vous ; réunions Teams créées automatiquement avec Microsoft 365",
+            "Contacts Microsoft et Google importés automatiquement",
+            "Vraie IA (Claude) : lit le mail et ses documents joints (PDF, Word, texte), résume, repère les tâches et rédige la réponse à valider",
+            "Tous les dossiers du serveur synchronisés, état lu / non lu et suivi partagés avec le serveur, classement et suppression appliqués sur le serveur",
+            "Copie locale des mails : ouverture instantanée et recherche hors connexion",
+            "Pièces jointes : ouvrir, enregistrer, joindre des fichiers (bouton ou glisser-déposer)",
+            "Mise en forme des messages : gras, italique, souligné, surligné, couleurs, titres, listes, aperçu ; envoi en HTML",
+            "Règles de classement personnalisées",
+        }),
         ("0.9.0", "18 décembre 2026", new[]
         {
             "Premier vrai logiciel : 100 % natif en C#, sans navigateur, sur Windows et sur Mac",

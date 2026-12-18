@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Timeline.Models;
 using Timeline.ViewModels;
 
@@ -27,6 +28,7 @@ public partial class MainWindow : Window
         Vm.FilingRequested += (mail, choices) => new FilingWindow(Vm, mail, choices).Show(this);
         Vm.NewMailArrived += ShowToast;
         Vm.OpenUrlRequested += OpenUrl;
+        Vm.AttachmentRequested += OnAttachment;
         Vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.HasUnread)) UpdateIcon(); };
         UpdateIcon();
     }
@@ -90,6 +92,33 @@ public partial class MainWindow : Window
             var h = (int)((t.Bounds.Height > 0 ? t.Bounds.Height : 150) * scale);
             y -= h + (int)(12 * scale);
             t.Position = new Avalonia.PixelPoint(area.Right - w - (int)(16 * scale), y);
+        }
+    }
+
+    /// <summary>Ouvre la pièce jointe avec l'application habituelle, ou l'enregistre où vous voulez.</summary>
+    private async void OnAttachment(AttachmentInfo a, bool saveAs)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(a.Path)) { if (Vm != null) Vm.Status = "Pièce jointe introuvable : relancez la synchronisation"; return; }
+            if (!saveAs)
+            {
+                await Launcher.LaunchFileInfoAsync(new System.IO.FileInfo(a.Path));
+                return;
+            }
+            var file = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            {
+                Title = "Enregistrer la pièce jointe",
+                SuggestedFileName = a.Name,
+            });
+            var dest = file?.TryGetLocalPath();
+            if (dest == null) return;
+            System.IO.File.Copy(a.Path, dest, true);
+            if (Vm != null) Vm.Status = "Enregistré : " + dest;
+        }
+        catch (Exception ex)
+        {
+            if (Vm != null) Vm.Status = "Pièce jointe : " + ex.Message;
         }
     }
 
@@ -177,16 +206,25 @@ public partial class MainWindow : Window
         ShowSingle("tasks", () => new TasksWindow(Vm!, OpenUrl));
 
     private void AddAccount_Click(object? sender, RoutedEventArgs e) =>
-        ShowSingle("account", () => new AccountWindow(Vm!));
+        ShowSingle("account", () => new AccountWindow(Vm!, OpenUrl, () => OpenSettings(2)));
 
     private void Accounts_Click(object? sender, RoutedEventArgs e) =>
         ShowSingle("accounts", () => new AccountsWindow(Vm!, () => AddAccount_Click(null, new RoutedEventArgs())));
 
-    private void Oof_Click(object? sender, RoutedEventArgs e) =>
-        ShowSingle("settings", () => new SettingsWindow(Vm!, 0));
+    private void OpenSettings(int tab)
+    {
+        if (_open.TryGetValue("settings", out var w) && w is SettingsWindow sw) sw.SelectTab(tab);
+        ShowSingle("settings", () => new SettingsWindow(Vm!, tab, OpenUrl));
+    }
 
-    private void Signature_Click(object? sender, RoutedEventArgs e) =>
-        ShowSingle("settings", () => new SettingsWindow(Vm!, 1));
+    private void Oof_Click(object? sender, RoutedEventArgs e) => OpenSettings(0);
+    private void Signature_Click(object? sender, RoutedEventArgs e) => OpenSettings(1);
+    private void Connections_Click(object? sender, RoutedEventArgs e) => OpenSettings(2);
+    private void AiSettings_Click(object? sender, RoutedEventArgs e) => OpenSettings(3);
+    private void Rules_Click(object? sender, RoutedEventArgs e) => OpenSettings(4);
+
+    private void NewEvent_Click(object? sender, RoutedEventArgs e) =>
+        ShowSingle("event", () => new EventWindow(Vm!));
 
     private void About_Click(object? sender, RoutedEventArgs e) =>
         ShowSingle("about", () => new AboutWindow());

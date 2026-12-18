@@ -105,68 +105,6 @@ public class AccountsWindow : Window
     }
 }
 
-/// <summary>Réponses automatiques et signature.</summary>
-public class SettingsWindow : Window
-{
-    public SettingsWindow(MainViewModel vm, int tab)
-    {
-        Ui.Base(this, "Réglages", 640, 520);
-        DataContext = vm;
-
-        var oofOn = new CheckBox { Content = "Envoyer des réponses automatiques (absence)" };
-        oofOn.Bind(CheckBox.IsCheckedProperty, new Avalonia.Data.Binding(nameof(MainViewModel.OofOn)) { Mode = Avalonia.Data.BindingMode.TwoWay });
-        var oofText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 200 };
-        oofText.Bind(TextBox.TextProperty, new Avalonia.Data.Binding(nameof(MainViewModel.OofMessage)) { Mode = Avalonia.Data.BindingMode.TwoWay });
-        var sigText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 200 };
-        sigText.Bind(TextBox.TextProperty, new Avalonia.Data.Binding(nameof(MainViewModel.Signature)) { Mode = Avalonia.Data.BindingMode.TwoWay });
-
-        var tabs = new TabControl
-        {
-            Items =
-            {
-                new TabItem
-                {
-                    Header = "Réponses automatiques", FontSize = 14,
-                    Content = new StackPanel
-                    {
-                        Spacing = 10, Margin = new Thickness(4, 12),
-                        Children =
-                        {
-                            oofOn, oofText,
-                            Ui.Text("Un bandeau vous rappelle que l'absence est active. L'envoi par le serveur, même ordinateur éteint, arrive avec la connexion Microsoft 365 et Gmail.", 12, false, "#5A6B80"),
-                        },
-                    },
-                },
-                new TabItem
-                {
-                    Header = "Signature", FontSize = 14,
-                    Content = new StackPanel
-                    {
-                        Spacing = 10, Margin = new Thickness(4, 12),
-                        Children = { Ui.Text("Insérée avec le bouton « Insérer la signature » du nouveau message.", 12, false, "#5A6B80"), sigText },
-                    },
-                },
-            },
-            SelectedIndex = tab,
-        };
-
-        Content = new DockPanel
-        {
-            Margin = new Thickness(20),
-            Children =
-            {
-                new StackPanel
-                {
-                    [DockPanel.DockProperty] = Dock.Bottom, Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 12, 0, 0),
-                    Children = { Ui.Btn("Enregistrer et fermer", "primary", (_, _) => { vm.Save(); Close(); }) },
-                },
-                tabs,
-            },
-        };
-        Closed += (_, _) => vm.Save();
-    }
-}
-
 /// <summary>« Où classer ce message ? » : choix proposés par l'IA, « Autre dossier » et création de dossier.</summary>
 public class FilingWindow : Window
 {

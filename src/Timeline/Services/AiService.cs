@@ -36,10 +36,10 @@ public static class AiService
         var docs = new StringBuilder();
         foreach (var att in m.Attachments.Take(5))
         {
-            var text = ExtractText(att.Path);
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            if (text.Length > 25000) text = text[..25000] + "\n[… document tronqué …]";
-            docs.Append("\n\n=== Document joint : ").Append(att.Name).Append(" ===\n").Append(text);
+            var docText = ExtractText(att.Path);
+            if (string.IsNullOrWhiteSpace(docText)) continue;
+            if (docText.Length > 25000) docText = docText[..25000] + "\n[… document tronqué …]";
+            docs.Append("\n\n=== Document joint : ").Append(att.Name).Append(" ===\n").Append(docText);
         }
 
         var body = m.Body.Length > 20000 ? m.Body[..20000] : m.Body;

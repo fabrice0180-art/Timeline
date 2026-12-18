@@ -54,6 +54,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _oofMessage = "Bonjour,\n\nJe suis absent et je lirai votre message à mon retour.\n\nCordialement,";
     [ObservableProperty] private string _signature = "Cordialement,\nFabrice M.";
     [ObservableProperty] private string _listTitle = Inbox;
+    /// <summary>Des mails non lus attendent : l'icône du logiciel affiche sa pastille.</summary>
+    [ObservableProperty] private bool _hasUnread;
 
     public bool IsCalendar => !IsMail;
     public bool HasMail => SelectedMail != null;
@@ -136,6 +138,7 @@ public partial class MainViewModel : ObservableObject
                 ? AllMails.Count(m => m.AiPending)
                 : AllMails.Count(m => m.Folder == n.Key && m.Unread);
         }
+        HasUnread = AllMails.Any(m => m.Folder == Inbox && m.Unread);
     }
 
     partial void OnSelectedNavChanged(NavItem? value) => Refresh();

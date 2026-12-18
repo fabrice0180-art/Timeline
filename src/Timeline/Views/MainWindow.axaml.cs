@@ -27,6 +27,19 @@ public partial class MainWindow : Window
         Vm.FilingRequested += (mail, choices) => new FilingWindow(Vm, mail, choices).Show(this);
         Vm.NewMailArrived += ShowToast;
         Vm.OpenUrlRequested += OpenUrl;
+        Vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.HasUnread)) UpdateIcon(); };
+        UpdateIcon();
+    }
+
+    /// <summary>Icône avec pastille quand de nouveaux mails attendent (barre des tâches Windows).</summary>
+    private void UpdateIcon()
+    {
+        try
+        {
+            var name = Vm?.HasUnread == true ? "timeline-notif.ico" : "timeline.ico";
+            Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Timeline/Assets/" + name)));
+        }
+        catch { }
     }
 
     /// <summary>Une seule fenêtre par module ; elle s'ouvre par-dessus les mails ou l'agenda, qui restent derrière.</summary>

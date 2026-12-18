@@ -21,6 +21,7 @@ public static class AppInfo
             "Alertes de nouveaux mails en bas à droite de l'écran",
             "Classement automatique après lecture, avec choix proposés par l'IA en cas de doute et « Autre dossier »",
             "Thème vert",
+            "Nouvelle icône sobre : agenda et courrier ; pastille rouge sur l'icône quand de nouveaux mails arrivent",
         }),
         ("0.8.2", "18 décembre 2026", new[] { "Maquette : thème vert par défaut" }),
         ("0.8.1", "18 décembre 2026", new[] { "Nouveau nom : Timeline 2027 (anciennement Alpine 2027)" }),

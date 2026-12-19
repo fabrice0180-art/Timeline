@@ -24,9 +24,12 @@ public static class AiService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(6) };
     public const string KeyName = "ia-claude";
+    public const string GeminiKeyName = "ia-gemini";
+    /// <summary>Modèles Gemini essayés dans l'ordre : si l'un est retiré ou payant, le suivant prend le relais.</summary>
+    private static readonly string[] GeminiModels = { "gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-3.1-flash-lite" };
     public const string OllamaUrl = "http://127.0.0.1:11434";
 
-    /// <summary>« local » (gratuit, sur l'ordinateur) ou « claude » (payant, en ligne).</summary>
+    /// <summary>« gemini » (gratuit, en ligne, rapide), « local » (gratuit, sur l'ordinateur) ou « claude » (payant, en ligne).</summary>
     public static string Engine { get; set; } = "local";
     public static string LocalModel { get; set; } = "qwen2.5:7b";
 
@@ -42,8 +45,9 @@ public static class AiService
     public record Result(string Kind, string Summary, bool NeedsReply, string Draft, List<string> Tasks);
 
     public static bool HasKey => !string.IsNullOrWhiteSpace(SecretStore.Load(KeyName));
-    /// <summary>L'IA choisie peut être utilisée (pour l'IA gratuite, la vérification se fait à l'appel).</summary>
-    public static bool IsReady => Engine == "local" || HasKey;
+    public static bool HasGeminiKey => !string.IsNullOrWhiteSpace(SecretStore.Load(GeminiKeyName));
+    /// <summary>L'IA choisie peut être utilisée (pour l'IA de l'ordinateur, la vérification se fait à l'appel).</summary>
+    public static bool IsReady => Engine switch { "claude" => HasKey, "gemini" => HasGeminiKey, _ => true };
 
     // ---------- IA gratuite sur l'ordinateur (Ollama) ----------
 
@@ -121,11 +125,48 @@ public static class AiService
         }
     }
 
-    public static async Task<Result> AnalyzeAsync(Mail m, string model, string signature, string myName, CancellationToken ct = default)
+    // ---------- Gemini (Google), gratuit et en ligne ----------
+
+    private static async Task<string> AskGeminiAsync(string prompt, string key, CancellationToken ct)
     {
-        var local = Engine == "local";
-        var key = SecretStore.Load(KeyName);
-        if (!local && string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("ajoutez votre clé Claude dans Réglages › Intelligence artificielle, ou choisissez l'IA gratuite");
+        var req = new JsonObject
+        {
+            ["contents"] = new JsonArray { new JsonObject { ["role"] = "user", ["parts"] = new JsonArray { new JsonObject { ["text"] = prompt } } } },
+            ["generationConfig"] = new JsonObject { ["temperature"] = 0.3, ["responseMimeType"] = "application/json" },
+        };
+        string lastError = "";
+        foreach (var model in GeminiModels)
+        {
+            using var msg = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent")
+            {
+                Content = new StringContent(req.ToJsonString(), Encoding.UTF8, "application/json"),
+            };
+            msg.Headers.Add("x-goog-api-key", key);
+            using var resp = await Http.SendAsync(msg, ct);
+            var text = await resp.Content.ReadAsStringAsync(ct);
+            if (resp.IsSuccessStatusCode)
+            {
+                var parts = JsonNode.Parse(text)?["candidates"]?[0]?["content"]?["parts"]?.AsArray();
+                return string.Concat((parts ?? new JsonArray()).Select(p => p?["text"]?.ToString() ?? ""));
+            }
+            lastError = JsonNode.Parse(text)?["error"]?["message"]?.ToString() ?? text;
+            var code = (int)resp.StatusCode;
+            if (code == 400 && lastError.Contains("API key", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("clé Gemini refusée : vérifiez-la dans Réglages › Intelligence artificielle");
+            // Modèle retiré (404), réservé aux comptes payants (403) ou quota du jour atteint (429) : on essaie le suivant
+            if (code != 404 && code != 403 && code != 429) break;
+        }
+        throw new InvalidOperationException("Gemini indisponible : " + (lastError.Length > 200 ? lastError[..200] : lastError) +
+                                            ". Essayez « IA de l'ordinateur » pour ce mail.");
+    }
+
+    public static async Task<Result> AnalyzeAsync(Mail m, string model, string signature, string myName, CancellationToken ct = default, string? forceEngine = null)
+    {
+        var engine = forceEngine ?? Engine;
+        var local = engine == "local";
+        var key = SecretStore.Load(engine == "gemini" ? GeminiKeyName : KeyName);
+        if (!local && string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("ajoutez votre clé " + (engine == "gemini" ? "Gemini (gratuite)" : "Claude") + " dans Réglages › Intelligence artificielle");
         var docLimit = local ? 9000 : 25000;
 
         var docs = new StringBuilder();
@@ -154,15 +195,12 @@ public static class AiService
             "- taches : actions concrètes à faire pour " + myName + " (0 à 4, courtes).\n\n" +
             "=== Mail ===\nDe : " + m.From + " <" + m.FromEmail + ">\nObjet : " + m.Subject + "\nDate : " + m.Date.ToString("dd/MM/yyyy HH:mm") + "\n\n" + body + docs;
 
-        string answer;
-        if (local)
+        var answer = engine switch
         {
-            answer = await AskLocalAsync(prompt, ct);
-        }
-        else
-        {
-            answer = await AskClaudeAsync(prompt, model, key!, ct);
-        }
+            "local" => await AskLocalAsync(prompt, ct),
+            "gemini" => await AskGeminiAsync(prompt, key!, ct),
+            _ => await AskClaudeAsync(prompt, model, key!, ct),
+        };
         return ParseResult(answer);
     }
 

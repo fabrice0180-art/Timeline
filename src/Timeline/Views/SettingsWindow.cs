@@ -151,8 +151,10 @@ public class SettingsWindow : Window
     private Control AiTab()
     {
         // --- Choix du moteur ---
-        var localRadio = new RadioButton { GroupName = "moteur", Content = "IA gratuite, sur votre ordinateur (recommandé) — rien ne sort de chez vous", IsChecked = _vm.AiEngine != "claude" };
-        var claudeRadio = new RadioButton { GroupName = "moteur", Content = "Claude, en ligne (payant, plus rapide et plus précis)", IsChecked = _vm.AiEngine == "claude" };
+        var geminiRadio = new RadioButton { GroupName = "moteur", Content = "Gemini (Google) : gratuit, en ligne, réponse en quelques secondes (recommandé)", IsChecked = _vm.AiEngine == "gemini" };
+        var localRadio = new RadioButton { GroupName = "moteur", Content = "IA de votre ordinateur : gratuite, plus lente, rien ne sort de chez vous", IsChecked = _vm.AiEngine == "local" };
+        var claudeRadio = new RadioButton { GroupName = "moteur", Content = "Claude, en ligne (payant, le plus précis sur les longs documents)", IsChecked = _vm.AiEngine == "claude" };
+        geminiRadio.IsCheckedChanged += (_, _) => { if (geminiRadio.IsChecked == true) { _vm.AiEngine = "gemini"; _vm.Save(); } };
         localRadio.IsCheckedChanged += (_, _) => { if (localRadio.IsChecked == true) { _vm.AiEngine = "local"; _vm.Save(); } };
         claudeRadio.IsCheckedChanged += (_, _) => { if (claudeRadio.IsChecked == true) { _vm.AiEngine = "claude"; _vm.Save(); } };
 
@@ -226,6 +228,24 @@ public class SettingsWindow : Window
         var verify = Ui.Btn("Vérifier", "ghost", (_, _) => Check());
         Check();
 
+        // --- Gemini (gratuit, en ligne) ---
+        var gKey = new TextBox { PasswordChar = '•', Watermark = AiService.HasGeminiKey ? "Clé enregistrée (laisser vide pour la garder)" : "Collez votre clé Gemini (gratuite)" };
+        var gState = Note(AiService.HasGeminiKey ? "✔ Clé Gemini enregistrée dans " + SecretStore.Where + "." : "Aucune clé Gemini enregistrée.");
+        var gSave = Ui.Btn("Enregistrer la clé", "primary", (_, _) =>
+        {
+            var k = (gKey.Text ?? "").Trim();
+            if (k.Length == 0) return;
+            SecretStore.Save(AiService.GeminiKeyName, k);
+            gKey.Text = "";
+            gState.Text = "✔ Clé Gemini enregistrée dans " + SecretStore.Where + ".";
+            geminiRadio.IsChecked = true;
+        });
+        var gRemove = Ui.Btn("Supprimer", "ghost", (_, _) =>
+        {
+            SecretStore.Delete(AiService.GeminiKeyName);
+            gState.Text = "Clé Gemini supprimée.";
+        });
+
         // --- Claude (option payante) ---
         var key = new TextBox { PasswordChar = '•', Watermark = AiService.HasKey ? "Clé enregistrée (laisser vide pour la garder)" : "Collez votre clé d'API Claude (sk-ant-…)" };
         var keyState = Note(AiService.HasKey ? "Clé enregistrée dans " + SecretStore.Where + "." : "Aucune clé enregistrée.");
@@ -251,6 +271,7 @@ public class SettingsWindow : Window
                 Ui.Text("Intelligence artificielle", 18, true),
                 Note("L'IA lit le mail et ses documents joints (PDF, Word, texte), indique de quoi il s'agit, résume, repère les tâches " +
                      "et rédige la réponse. Rien n'est envoyé sans votre validation."),
+                geminiRadio,
                 localRadio,
                 claudeRadio,
                 BoundCheck(nameof(MainViewModel.AutoAi), "Préparer automatiquement la réponse des nouveaux mails (5 au plus par relève)"),
@@ -263,7 +284,28 @@ public class SettingsWindow : Window
                         Spacing = 8,
                         Children =
                         {
-                            Ui.Text("IA gratuite sur votre ordinateur", 15, true, "#0A5C63"),
+                            Ui.Text("Gemini, gratuit et rapide (Google)", 15, true, "#0F6CBD"),
+                            Note("Réponse en quelques secondes, avec un nombre de demandes gratuites par jour largement suffisant pour une boîte mail. " +
+                                 "Pour l'obtenir : connectez-vous à Google AI Studio avec votre compte Google, cliquez sur « Create API key », copiez la clé ici."),
+                            Note("⚠ Confidentialité : sur l'offre gratuite, Google peut utiliser le contenu envoyé pour améliorer ses produits, et des personnes peuvent le lire. " +
+                                 "Pour un mail client confidentiel, utilisez le bouton « IA du PC (confidentiel) » sous le message : il reste sur votre ordinateur."),
+                            Link("Obtenir ma clé gratuite (Google AI Studio)", "https://aistudio.google.com/apikey"),
+                            gKey,
+                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { gSave, gRemove } },
+                            gState,
+                        },
+                    },
+                },
+
+                new Border
+                {
+                    Classes = { "card" },
+                    Child = new StackPanel
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            Ui.Text("IA gratuite sur votre ordinateur (confidentielle)", 15, true, "#0A5C63"),
                             Note("Fonctionne avec Ollama, un logiciel gratuit qui fait tourner l'IA sur votre PC ou votre Mac. " +
                                  "Gratuit et illimité, et vos mails ne quittent jamais l'ordinateur. Une réponse prend de 20 secondes à 1 minute selon le modèle."),
                             Note("Étape 1 : installez Ollama (une fois).  Étape 2 : choisissez un modèle et téléchargez-le (une fois).  C'est tout."),

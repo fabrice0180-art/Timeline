@@ -293,7 +293,10 @@
                     <TextBlock Classes="muted" IsVisible="{Binding !SelectedMail.HasAiSummary}" Text="L'IA peut lire ce mail et ses documents joints, le résumer et préparer une réponse que vous validerez." />
                     <TextBlock IsVisible="{Binding SelectedMail.HasAiSummary}" Text="{Binding SelectedMail.AiSummary}" TextWrapping="Wrap" FontSize="13" />
                   </StackPanel>
-                  <Button Grid.Column="1" Classes="primary" Margin="12,0,0,0" Content="Préparer avec l'IA" Command="{Binding AnalyzeSelectedCommand}" IsEnabled="{Binding CanAi}" />
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Préparer avec l'IA" Command="{Binding AnalyzeSelectedCommand}" IsEnabled="{Binding CanAi}" />
+                    <Button Classes="ghost" IsVisible="{Binding AiIsOnline}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Content="IA du PC (confidentiel)" ToolTip.Tip="Le mail reste sur votre ordinateur" Command="{Binding AnalyzeLocalCommand}" IsEnabled="{Binding CanAi}" />
+                  </StackPanel>
                 </Grid>
               </Border>
 

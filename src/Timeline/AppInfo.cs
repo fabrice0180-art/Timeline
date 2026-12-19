@@ -4,13 +4,19 @@ namespace Timeline;
 public static class AppInfo
 {
     public const string Edition = "2027";
-    public const string Version = "1.11";
+    public const string Version = "1.12";
     public const string Publisher = "Fabrice M.";
     public static string Product => "Timeline " + Edition;
     public static string FullName => Product + " v" + Version;
 
     public static readonly (string Version, string Date, string[] Items)[] Changelog =
     {
+        ("1.12", "19 décembre 2026", new[]
+        {
+            "IA gratuite et rapide en ligne : Gemini (Google), réponse en quelques secondes",
+            "Bouton « IA du PC (confidentiel) » sous chaque mail : pour les clients sensibles, le mail ne quitte pas l'ordinateur",
+            "Si un modèle Gemini est retiré ou saturé, Timeline passe automatiquement au suivant",
+        }),
         ("1.11", "18 décembre 2026", new[]
         {
             "IA gratuite intégrée : elle tourne sur votre ordinateur (Ollama), sans abonnement, sans limite, et vos mails ne sortent pas de chez vous",

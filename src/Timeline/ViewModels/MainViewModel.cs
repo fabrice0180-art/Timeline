@@ -67,8 +67,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _googleClientSecret = "";
     [ObservableProperty] private string _aiModel = "claude-sonnet-5-5";
     [ObservableProperty] private bool _autoAi;
-    /// <summary>« local » : IA gratuite sur l'ordinateur ; « claude » : IA payante en ligne.</summary>
-    [ObservableProperty] private string _aiEngine = "local";
+    /// <summary>« gemini » : gratuite en ligne (rapide) ; « local » : gratuite sur l'ordinateur ; « claude » : payante en ligne.</summary>
+    [ObservableProperty] private string _aiEngine = "gemini";
     [ObservableProperty] private string _localModel = "qwen2.5:7b";
 
     // Agenda
@@ -171,11 +171,11 @@ public partial class MainViewModel : ObservableObject
 
     public void ApplyAiSettings()
     {
-        AiService.Engine = AiEngine == "claude" ? "claude" : "local";
+        AiService.Engine = AiEngine is "claude" or "gemini" ? AiEngine : "local";
         AiService.LocalModel = string.IsNullOrWhiteSpace(LocalModel) ? "qwen2.5:7b" : LocalModel.Trim();
     }
 
-    partial void OnAiEngineChanged(string value) => ApplyAiSettings();
+    partial void OnAiEngineChanged(string value) { ApplyAiSettings(); OnPropertyChanged(nameof(AiIsOnline)); }
     partial void OnLocalModelChanged(string value) => ApplyAiSettings();
 
     // ---------- Navigation ----------
@@ -338,18 +338,30 @@ public partial class MainViewModel : ObservableObject
         await AnalyzeAsync(m, true);
     }
 
-    private async Task AnalyzeAsync(Mail m, bool userAsked)
+    /// <summary>Pour un mail confidentiel : l'IA de l'ordinateur, même si l'IA en ligne est choisie par défaut.</summary>
+    [RelayCommand]
+    private async Task AnalyzeLocalAsync()
     {
-        if (!AiService.IsReady)
+        var m = SelectedMail;
+        if (m == null) return;
+        await AnalyzeAsync(m, true, "local");
+    }
+
+    public bool AiIsOnline => AiEngine != "local";
+
+    private async Task AnalyzeAsync(Mail m, bool userAsked, string? forceEngine = null)
+    {
+        if (forceEngine == null && !AiService.IsReady)
         {
-            if (userAsked) Status = "Choisissez l'IA gratuite ou ajoutez votre clé Claude : Fichier › Intelligence artificielle";
+            if (userAsked) Status = "Ajoutez votre clé Gemini gratuite (ou choisissez l'IA de l'ordinateur) : Fichier › Intelligence artificielle";
             return;
         }
         AiBusy = true;
-        if (userAsked) Status = "L'IA" + (AiService.Engine == "local" ? " gratuite (sur votre ordinateur)" : "") + " lit le message" + (m.Attachments.Count > 0 ? " et ses documents joints" : "") + "…";
+        var engine = forceEngine ?? AiService.Engine;
+        if (userAsked) Status = (engine == "local" ? "L'IA de votre ordinateur (confidentiel)" : engine == "gemini" ? "Gemini" : "Claude") + " lit le message" + (m.Attachments.Count > 0 ? " et ses documents joints" : "") + "…";
         try
         {
-            var r = await AiService.AnalyzeAsync(m, AiModel, Signature, MyName);
+            var r = await AiService.AnalyzeAsync(m, AiModel, Signature, MyName, default, forceEngine);
             m.AiKind = r.Kind;
             m.AiSummary = r.Summary;
             m.AiTasks = r.Tasks;

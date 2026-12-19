@@ -25,7 +25,11 @@ Fichier › Ajouter un compte : tapez votre adresse, les serveurs se remplissent
 - Microsoft 365 / Outlook.com : connexion par la page Microsoft (OAuth) dans une prochaine version.
 
 INTELLIGENCE ARTIFICIELLE (GRATUITE)
-Fichier › Intelligence artificielle :
+Recommandé : Gemini, gratuit et rapide. Fichier › Intelligence artificielle › « Obtenir ma clé gratuite »,
+connectez-vous avec votre compte Google, « Create API key », collez la clé. Attention : sur l'offre gratuite,
+Google peut utiliser le contenu envoyé ; pour un mail client confidentiel, utilisez « IA du PC (confidentiel) ».
+
+IA de l'ordinateur (confidentielle, plus lente) — Fichier › Intelligence artificielle :
 1. « Installer Ollama » (gratuit, une seule fois) : il fait tourner l'IA sur votre ordinateur.
 2. Choisir un modèle (Qwen 2.5 recommandé) puis « Télécharger le modèle » (une seule fois, environ 5 Go).
 L'IA lit le mail et ses pièces jointes, résume, repère les tâches et prépare la réponse que vous validez.

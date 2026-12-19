@@ -88,6 +88,8 @@ public partial class Mail : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasAiSummary))] private string? _aiSummary;
     public List<string> AiTasks { get; set; } = new();
     [JsonIgnore] public bool HasAiSummary => !string.IsNullOrWhiteSpace(AiSummary);
+    /// <summary>Quelle IA a traité le mail, et pourquoi (affiché sous la réponse préparée).</summary>
+    [ObservableProperty] private string _aiEngineLabel = "";
     [JsonIgnore] public bool HasAiTasks => AiTasks.Count > 0;
     public void NotifyAi() { OnPropertyChanged(nameof(AiTasks)); OnPropertyChanged(nameof(HasAiTasks)); OnPropertyChanged(nameof(AiTasksText)); }
     [JsonIgnore] public string AiTasksText => string.Join("\n", AiTasks.Select(t => "• " + t));

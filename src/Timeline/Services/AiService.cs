@@ -47,7 +47,7 @@ public static class AiService
     public static bool HasKey => !string.IsNullOrWhiteSpace(SecretStore.Load(KeyName));
     public static bool HasGeminiKey => !string.IsNullOrWhiteSpace(SecretStore.Load(GeminiKeyName));
     /// <summary>L'IA choisie peut être utilisée (pour l'IA de l'ordinateur, la vérification se fait à l'appel).</summary>
-    public static bool IsReady => Engine switch { "claude" => HasKey, "gemini" => HasGeminiKey, _ => true };
+    public static bool IsReady => Engine switch { "claude" => HasKey, "gemini" => HasGeminiKey, "auto" => true, _ => true };
 
     // ---------- IA gratuite sur l'ordinateur (Ollama) ----------
 
@@ -68,6 +68,56 @@ public static class AiService
         {
             return (false, new List<string>());
         }
+    }
+
+    // ---------- Choix automatique de l'IA ----------
+
+    private static readonly string[] SensitiveWords =
+    {
+        "confidentiel", "contrat", "avenant", "audit", "rapport", "devis", "facture", "salaire", "paie", "medical",
+        "juridique", "avocat", "litige", "mot de passe", "rib", "iban", "donnees personnelles", "rh ", "licenciement", "nda",
+    };
+
+    private static (bool Ready, DateTime At) _localCache;
+
+    /// <summary>L'IA de l'ordinateur est-elle installée et prête (vérifié au plus une fois par minute) ?</summary>
+    public static async Task<bool> LocalReadyAsync()
+    {
+        if (DateTime.UtcNow - _localCache.At < TimeSpan.FromMinutes(1)) return _localCache.Ready;
+        var (running, models) = await LocalStatusAsync();
+        var ready = running && HasModel(models, LocalModel);
+        _localCache = (ready, DateTime.UtcNow);
+        return ready;
+    }
+
+    /// <summary>
+    /// Timeline choisit seul : un mail sensible (pièce jointe, contrat, audit, facture, client…) reste sur l'ordinateur ;
+    /// les autres partent vers Gemini, gratuit et rapide. Si l'IA choisie n'est pas prête, il prend l'autre
+    /// — sauf pour un mail sensible, qui n'est jamais envoyé en ligne sans votre accord.
+    /// </summary>
+    public static async Task<(string? Engine, string Reason)> ChooseAsync(Mail m, bool fromClientFolder)
+    {
+        var text = Filer.Norm(m.Subject + " " + m.Body);
+        string? why = null;
+        if (m.Attachments.Count > 0) why = "pièce jointe";
+        else if (fromClientFolder) why = "mail d'un client";
+        else
+        {
+            var w = SensitiveWords.FirstOrDefault(x => text.Contains(x));
+            if (w != null) why = "contient « " + w.Trim() + " »";
+        }
+
+        var localReady = await LocalReadyAsync();
+        if (why != null)
+        {
+            if (localReady) return ("local", "Traité sur votre ordinateur (" + why + ")");
+            if (HasKey) return ("claude", "Traité par Claude (" + why + ")");
+            return (null, "Mail sensible (" + why + ") : il n'est pas envoyé en ligne sans votre accord. Installez l'IA du PC, ou cliquez sur « Préparer en ligne quand même ».");
+        }
+        if (HasGeminiKey) return ("gemini", "Traité par Gemini, gratuit et rapide");
+        if (localReady) return ("local", "Traité sur votre ordinateur");
+        if (HasKey) return ("claude", "Traité par Claude");
+        return (null, "Aucune IA n'est encore prête : Fichier › Intelligence artificielle (2 minutes, gratuit).");
     }
 
     public static bool HasModel(IEnumerable<string> installed, string model) =>

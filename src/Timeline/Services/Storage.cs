@@ -41,7 +41,8 @@ public static class Storage
         // Intelligence artificielle
         public string AiModel { get; set; } = "claude-sonnet-5-5";
         public bool AutoAi { get; set; }
-        public string AiEngine { get; set; } = "gemini";
+        public string AiEngine { get; set; } = "auto";
+        public bool AiAutoChosen { get; set; }
         public string LocalModel { get; set; } = "qwen2.5:7b";
     }
 

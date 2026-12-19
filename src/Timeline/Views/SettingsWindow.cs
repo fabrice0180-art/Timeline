@@ -151,9 +151,11 @@ public class SettingsWindow : Window
     private Control AiTab()
     {
         // --- Choix du moteur ---
-        var geminiRadio = new RadioButton { GroupName = "moteur", Content = "Gemini (Google) : gratuit, en ligne, réponse en quelques secondes (recommandé)", IsChecked = _vm.AiEngine == "gemini" };
-        var localRadio = new RadioButton { GroupName = "moteur", Content = "IA de votre ordinateur : gratuite, plus lente, rien ne sort de chez vous", IsChecked = _vm.AiEngine == "local" };
-        var claudeRadio = new RadioButton { GroupName = "moteur", Content = "Claude, en ligne (payant, le plus précis sur les longs documents)", IsChecked = _vm.AiEngine == "claude" };
+        var autoRadio = new RadioButton { GroupName = "moteur", Content = "Automatique (recommandé) : Timeline choisit l'IA pour chaque mail", IsChecked = _vm.AiEngine == "auto" };
+        autoRadio.IsCheckedChanged += (_, _) => { if (autoRadio.IsChecked == true) { _vm.AiEngine = "auto"; _vm.Save(); } };
+        var geminiRadio = new RadioButton { GroupName = "moteur", Content = "Toujours Gemini (gratuit, en ligne, rapide)", IsChecked = _vm.AiEngine == "gemini" };
+        var localRadio = new RadioButton { GroupName = "moteur", Content = "Toujours l'IA de l'ordinateur (gratuite, plus lente, rien ne sort)", IsChecked = _vm.AiEngine == "local" };
+        var claudeRadio = new RadioButton { GroupName = "moteur", Content = "Toujours Claude (payant, en ligne)", IsChecked = _vm.AiEngine == "claude" };
         geminiRadio.IsCheckedChanged += (_, _) => { if (geminiRadio.IsChecked == true) { _vm.AiEngine = "gemini"; _vm.Save(); } };
         localRadio.IsCheckedChanged += (_, _) => { if (localRadio.IsChecked == true) { _vm.AiEngine = "local"; _vm.Save(); } };
         claudeRadio.IsCheckedChanged += (_, _) => { if (claudeRadio.IsChecked == true) { _vm.AiEngine = "claude"; _vm.Save(); } };
@@ -238,7 +240,7 @@ public class SettingsWindow : Window
             SecretStore.Save(AiService.GeminiKeyName, k);
             gKey.Text = "";
             gState.Text = "✔ Clé Gemini enregistrée dans " + SecretStore.Where + ".";
-            geminiRadio.IsChecked = true;
+            if (_vm.AiEngine != "auto") geminiRadio.IsChecked = true;
         });
         var gRemove = Ui.Btn("Supprimer", "ghost", (_, _) =>
         {
@@ -271,6 +273,10 @@ public class SettingsWindow : Window
                 Ui.Text("Intelligence artificielle", 18, true),
                 Note("L'IA lit le mail et ses documents joints (PDF, Word, texte), indique de quoi il s'agit, résume, repère les tâches " +
                      "et rédige la réponse. Rien n'est envoyé sans votre validation."),
+                autoRadio,
+                Note("En automatique : un mail sensible (pièce jointe, contrat, audit, devis, facture, mail d'un client…) reste sur votre ordinateur ; " +
+                     "les autres vont à Gemini, gratuit et rapide. Si une IA n'est pas prête, Timeline prend l'autre, mais n'envoie jamais un mail sensible en ligne sans votre accord. " +
+                     "Sous chaque réponse, Timeline indique quelle IA l'a préparée et pourquoi."),
                 geminiRadio,
                 localRadio,
                 claudeRadio,

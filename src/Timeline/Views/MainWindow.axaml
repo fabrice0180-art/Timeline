@@ -295,7 +295,7 @@
                   </StackPanel>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="6" VerticalAlignment="Center">
                     <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Préparer avec l'IA" Command="{Binding AnalyzeSelectedCommand}" IsEnabled="{Binding CanAi}" />
-                    <Button Classes="ghost" IsVisible="{Binding AiIsOnline}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Content="IA du PC (confidentiel)" ToolTip.Tip="Le mail reste sur votre ordinateur" Command="{Binding AnalyzeLocalCommand}" IsEnabled="{Binding CanAi}" />
+                    <Button Classes="ghost" IsVisible="{Binding CanForceOnline}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Content="Préparer en ligne quand même" ToolTip.Tip="Envoie ce mail sensible à Gemini" Command="{Binding ForceOnlineCommand}" IsEnabled="{Binding CanAi}" />
                   </StackPanel>
                 </Grid>
               </Border>
@@ -343,6 +343,7 @@
                     </Border>
                   </Grid>
                   <TextBlock Text="{Binding SelectedMail.AiSummary}" TextWrapping="Wrap" FontSize="13" Foreground="#2B3A4E" />
+                  <TextBlock Text="{Binding SelectedMail.AiEngineLabel}" FontSize="11" Foreground="#5A6B80" IsVisible="{Binding SelectedMail.AiEngineLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <TextBox Text="{Binding SelectedMail.AiDraft, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" />
                   <TextBlock Classes="muted" Text="Corrigez le texte librement. Rien n'est envoyé sans votre validation." />
                   <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedMail.AiPending}">

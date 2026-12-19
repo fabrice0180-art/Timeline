@@ -68,7 +68,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _aiModel = "claude-sonnet-5-5";
     [ObservableProperty] private bool _autoAi;
     /// <summary>« gemini » : gratuite en ligne (rapide) ; « local » : gratuite sur l'ordinateur ; « claude » : payante en ligne.</summary>
-    [ObservableProperty] private string _aiEngine = "gemini";
+    [ObservableProperty] private string _aiEngine = "auto";
     [ObservableProperty] private string _localModel = "qwen2.5:7b";
 
     // Agenda
@@ -121,7 +121,8 @@ public partial class MainViewModel : ObservableObject
             GoogleClientSecret = data.GoogleClientSecret;
             if (!string.IsNullOrWhiteSpace(data.AiModel)) AiModel = data.AiModel;
             AutoAi = data.AutoAi;
-            if (!string.IsNullOrWhiteSpace(data.AiEngine)) AiEngine = data.AiEngine;
+            // Depuis la 1.13, Timeline choisit l'IA tout seul (passage unique en mode automatique)
+            AiEngine = data.AiAutoChosen && !string.IsNullOrWhiteSpace(data.AiEngine) ? data.AiEngine : "auto";
             if (!string.IsNullOrWhiteSpace(data.LocalModel)) LocalModel = data.LocalModel;
         }
         ApplyOAuthSettings();
@@ -171,7 +172,7 @@ public partial class MainViewModel : ObservableObject
 
     public void ApplyAiSettings()
     {
-        AiService.Engine = AiEngine is "claude" or "gemini" ? AiEngine : "local";
+        AiService.Engine = AiEngine is "claude" or "gemini" or "local" ? AiEngine : "auto";
         AiService.LocalModel = string.IsNullOrWhiteSpace(LocalModel) ? "qwen2.5:7b" : LocalModel.Trim();
     }
 
@@ -261,6 +262,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMail));
         OnPropertyChanged(nameof(NoMail));
         OnPropertyChanged(nameof(CanAi));
+        OnPropertyChanged(nameof(CanForceOnline));
         if (newValue != null && newValue.Unread)
         {
             newValue.Unread = false;
@@ -351,21 +353,43 @@ public partial class MainViewModel : ObservableObject
 
     private async Task AnalyzeAsync(Mail m, bool userAsked, string? forceEngine = null)
     {
-        if (forceEngine == null && !AiService.IsReady)
-        {
-            if (userAsked) Status = "Ajoutez votre clé Gemini gratuite (ou choisissez l'IA de l'ordinateur) : Fichier › Intelligence artificielle";
-            return;
-        }
         AiBusy = true;
-        var engine = forceEngine ?? AiService.Engine;
-        if (userAsked) Status = (engine == "local" ? "L'IA de votre ordinateur (confidentiel)" : engine == "gemini" ? "Gemini" : "Claude") + " lit le message" + (m.Attachments.Count > 0 ? " et ses documents joints" : "") + "…";
         try
         {
-            var r = await AiService.AnalyzeAsync(m, AiModel, Signature, MyName, default, forceEngine);
+            var engine = forceEngine;
+            var label = "";
+            if (engine == null && AiEngine == "auto")
+            {
+                var clientFolder = m.Folder.StartsWith("Archives/Clients", StringComparison.OrdinalIgnoreCase)
+                    || Filer.Suggest(m, ArchiveFolders, RememberedFiling, Rules).Any(c => c.Percent >= Filer.SureThreshold && c.Folder.Path.StartsWith("Archives/Clients", StringComparison.OrdinalIgnoreCase));
+                var (chosen, reason) = await AiService.ChooseAsync(m, clientFolder);
+                if (chosen == null)
+                {
+                    if (userAsked) { Status = reason; PendingOnlineMail = m; }
+                    return;
+                }
+                engine = chosen;
+                label = reason;
+            }
+            else if (engine == null)
+            {
+                if (!AiService.IsReady)
+                {
+                    if (userAsked) Status = "Aucune IA n'est encore prête : Fichier › Intelligence artificielle";
+                    return;
+                }
+                engine = AiService.Engine;
+            }
+            if (label.Length == 0)
+                label = engine switch { "local" => "Traité sur votre ordinateur (confidentiel)", "gemini" => "Traité par Gemini, gratuit et rapide", _ => "Traité par Claude" };
+
+            if (userAsked) Status = label.Replace("Traité", "Lecture en cours :") + (m.Attachments.Count > 0 ? ", documents joints compris" : "") + "…";
+            var r = await AiService.AnalyzeAsync(m, AiModel, Signature, MyName, default, engine);
             m.AiKind = r.Kind;
             m.AiSummary = r.Summary;
             m.AiTasks = r.Tasks;
             m.AiStatus = "pending";
+            m.AiEngineLabel = label;
             m.AiDraft = r.NeedsReply && r.Draft.Trim().Length > 0 ? r.Draft.Trim() : null;
             m.NotifyAi();
             if (userAsked) Status = m.AiDraft != null ? "Réponse préparée : relisez, corrigez puis validez" : "Résumé prêt : aucune réponse n'est nécessaire selon l'IA";
@@ -380,6 +404,19 @@ public partial class MainViewModel : ObservableObject
         {
             AiBusy = false;
         }
+    }
+
+    /// <summary>Mail sensible que l'IA du PC n'a pas pu traiter : vous pouvez l'envoyer quand même à l'IA en ligne.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanForceOnline))] private Mail? _pendingOnlineMail;
+    public bool CanForceOnline => PendingOnlineMail != null && PendingOnlineMail == SelectedMail && AiService.HasGeminiKey;
+
+    [RelayCommand]
+    private async Task ForceOnlineAsync()
+    {
+        var m = SelectedMail;
+        if (m == null) return;
+        PendingOnlineMail = null;
+        await AnalyzeAsync(m, true, "gemini");
     }
 
     [RelayCommand]
@@ -587,7 +624,7 @@ public partial class MainViewModel : ObservableObject
         Save();
 
         // L'IA prépare d'elle-même les réponses des nouveaux mails (si activé)
-        if (AutoAi && AiService.IsReady)
+        if (AutoAi)
             foreach (var m in newOnes.Take(5))
                 await AnalyzeAsync(m, false);
     }
@@ -760,6 +797,7 @@ public partial class MainViewModel : ObservableObject
         AiModel = AiModel,
         AutoAi = AutoAi,
         AiEngine = AiEngine,
+        AiAutoChosen = true,
         LocalModel = LocalModel,
     });
 }
